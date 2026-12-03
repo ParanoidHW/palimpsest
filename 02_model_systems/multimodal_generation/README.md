@@ -8,16 +8,16 @@
 2. [Training data](topics/training-data.md)：补充多模态生成训练数据和阶段配置。
 3. [Generation benchmarks](topics/generation-benchmarks.md)：按任务区分公开基准、数据集、指标和系统测量；[逐篇评测索引](evidence/generation-benchmark-index.md)覆盖本域 22 篇 Paper。
 4. [Diffusion evolution](surveys/diffusion-evolution.md)：看 diffusion/flow 从图像到视频、音频、3D、world model 的时间线。
-4. [近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)：按 Dense/MoT、total/active 参数、数据模态与 dtype、AR/diffusion/hybrid 比较 2026-01-28 至 2026-07-28 的 25 个系统。
-5. [Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)：从 2026 最新算法推导 serving、并行、kernel、内存、互联和硬件趋势。
-6. [Qwen-Image-2.0](papers/qwen-image-2-0.md)、[SANA-Video 2.0](papers/sana-video-2.md)、[Helios](papers/helios.md)、[Vega](papers/vega.md)：本次全景 Survey 的新精读。
-7. [BAGEL](papers/bagel.md)、[Cosmos 3](papers/cosmos-3.md)：复用的参数稀疏/统一系统 canonical 精读。
-8. [MAGI-1](papers/magi-1.md)：精读 chunkwise-AR、帧/chunk/token 核算、MagiAttention 与实时 serving。
-9. [Cosmos 3 Q&A](supplements/cosmos-3-q-and-a.md)：按 Q1--Q12 复读位置编码、模态编码、训练数据与系统问题。
-10. [Figure inventory](evidence/figure-inventory.md)：追溯正式资产的原编号、source/PDF 页码、caption、owner 与 QA。
-11. [LongLive-2.0](papers/longlive-2-0.md)：NVFP4、Balanced SP 与长视频端到端推理基础设施。
-12. [EchoWM](papers/echowm.md)：相对 6-DoF 相机意图、联合音视频生成、4 步因果 rollout 与有界多模态缓存。
-13. [MAGI-2 Preview](papers/magi-2-preview.md)：114B/6B Multi-Head LatentMoE、Head Parallel、MagiMoE 与 MagiMuon 训练系统路线。
+5. [近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)：按 Dense/MoT、total/active 参数、数据模态与 dtype、AR/diffusion/hybrid 比较 2026-01-28 至 2026-07-28 的 25 个系统。
+6. [Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)：从 2026 最新算法推导 serving、并行、kernel、内存、互联和硬件趋势。
+7. [Qwen-Image-2.0](papers/qwen-image-2-0.md)、[SANA-Video 2.0](papers/sana-video-2.md)、[Helios](papers/helios.md)、[Vega](papers/vega.md)：本次全景 Survey 的新精读。
+8. [BAGEL](papers/bagel.md)、[Cosmos 3](papers/cosmos-3.md)：复用的参数稀疏/统一系统 canonical 精读。
+9. [MAGI-1](papers/magi-1.md)：精读 chunkwise-AR、帧/chunk/token 核算、MagiAttention 与实时 serving。
+10. [Cosmos 3 Q&A](supplements/cosmos-3-q-and-a.md)：按 Q1--Q12 复读位置编码、模态编码、训练数据与系统问题。
+11. [Figure inventory](evidence/figure-inventory.md)：追溯正式资产的原编号、source/PDF 页码、caption、owner 与 QA。
+12. [LongLive-2.0](papers/longlive-2-0.md)：NVFP4、Balanced SP 与长视频端到端推理基础设施。
+13. [EchoWM](papers/echowm.md)：相对 6-DoF 相机意图、联合音视频生成、4 步因果 rollout 与有界多模态缓存。
+14. [MAGI-2 Preview](papers/magi-2-preview.md)：114B/6B Multi-Head LatentMoE、Head Parallel、MagiMoE 与 MagiMuon 训练系统路线。
 
 ## 文档索引
 
