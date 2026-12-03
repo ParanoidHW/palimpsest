@@ -6,7 +6,8 @@
 
 1. [Model pipeline](topics/model-pipeline.md)：先看典型多模态生成管线和 infra 负载位置。
 2. [Training data](topics/training-data.md)：补充多模态生成训练数据和阶段配置。
-3. [Diffusion evolution](surveys/diffusion-evolution.md)：看 diffusion/flow 从图像到视频、音频、3D、world model 的时间线。
+3. [Generation benchmarks](topics/generation-benchmarks.md)：按任务区分公开基准、数据集、指标和系统测量；[逐篇评测索引](evidence/generation-benchmark-index.md)覆盖本域 22 篇 Paper。
+4. [Diffusion evolution](surveys/diffusion-evolution.md)：看 diffusion/flow 从图像到视频、音频、3D、world model 的时间线。
 4. [近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)：按 Dense/MoT、total/active 参数、数据模态与 dtype、AR/diffusion/hybrid 比较 2026-01-28 至 2026-07-28 的 25 个系统。
 5. [Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)：从 2026 最新算法推导 serving、并行、kernel、内存、互联和硬件趋势。
 6. [Qwen-Image-2.0](papers/qwen-image-2-0.md)、[SANA-Video 2.0](papers/sana-video-2.md)、[Helios](papers/helios.md)、[Vega](papers/vega.md)：本次全景 Survey 的新精读。
@@ -24,11 +25,12 @@
 - Attention 专题入口：[Video generation sparse attention](../../01_ai_infra/kernel/custom_attn/surveys/video-generation-sparse-attention.md)
 
 - Survey：[Diffusion evolution](surveys/diffusion-evolution.md)，[近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)，[Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)
-- Topics：[Model pipeline](topics/model-pipeline.md)，[Training data](topics/training-data.md)
+- Topics：[Model pipeline](topics/model-pipeline.md)，[Training data](topics/training-data.md)，[Generation benchmarks](topics/generation-benchmarks.md)
 - Paper：[LDM](papers/ldm.md)，[DiT](papers/dit.md)，[Transfusion](papers/transfusion.md)，[Qwen-Image-2.0](papers/qwen-image-2-0.md)，[BAGEL](papers/bagel.md)，[PixelDiT](papers/pixeldit.md)，[DC-AE](papers/dcae.md)，[HunyuanVideo 1.5](papers/hunyuanvideo-1-5.md)，[SANA-Video 2.0](papers/sana-video-2.md)，[Helios](papers/helios.md)，[Vega](papers/vega.md)，[LongLive-2.0](papers/longlive-2-0.md)，[Sparse VideoGen](papers/sparse-videogen.md)，[FEB-Cache](papers/feb-cache.md)，[SwiftFusion](papers/swiftfusion.md)，[Causal-rCM](papers/causal-rcm.md)，[MAGI-1](papers/magi-1.md)，[MAGI-2 Preview](papers/magi-2-preview.md)，[Cosmos 3](papers/cosmos-3.md)，[EchoWM](papers/echowm.md)
 - Supplement：[Cosmos 3 Q&A](supplements/cosmos-3-q-and-a.md)
 - Word 交付：[Diffusion 多模态生成与 AI Infra](supplements/multimodal-diffusion-infra.docx)
 - Evidence：[Figure inventory](evidence/figure-inventory.md)
+- Benchmark Evidence：[逐篇评测索引](evidence/generation-benchmark-index.md)
 - LongLive-2.0 Evidence：[Figure inventory](evidence/longlive-2-0-figure-inventory.md)
 
 ## Obsidian Properties
