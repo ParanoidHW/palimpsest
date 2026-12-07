@@ -97,23 +97,46 @@
 
 ### VBench：I2V
 
-| 模型 / 来源 | 主要读数 | 模型特有子项 | 评测前提与备注 |
-|---|---|---|---|
-| MAGI-1（[MAGI-1](../papers/magi-1.md)） | VAE 2× decoder：Quality **82.44↑**；I2V score **96.12↑** | 1× decoder：Quality **81.67↑**；I2V score **96.08↑** | I2V 协议；两个读数反映不同维度，不能只凭综合项判断全面领先。 |
+| 论文 / 配置 | VBench 报告字段 | 分数 | 评测前提与细分维度边界 |
+|---|---|---:|---|
+| MAGI-1，VAE 2× decoder（[MAGI-1](../papers/magi-1.md)） | Quality（汇总项） | **82.44↑** | I2V；论文精读记录仅保留 Quality 与 I2V score，未保留 VBench 各底层维度分数。 |
+| MAGI-1，VAE 2× decoder | I2V score（任务汇总项） | **96.12↑** | I2V score 与 Quality 是不同报告字段，不应相互替代或合并。 |
+| MAGI-1，VAE 1× decoder | Quality（汇总项） | **81.67↑** | 同论文 decoder 对照；不是底层 VBench 维度消融。 |
+| MAGI-1，VAE 1× decoder | I2V score（任务汇总项） | **96.08↑** | 同上。 |
 
 ### VBench：T2V
 
-| 模型 / 来源 | 主要读数 | 模型特有子项 | 评测前提与备注 |
-|---|---|---|---|
-| Causal-rCM（[Causal-rCM](../papers/causal-rcm.md)） | frame-wise 2-step **84.63↑**；1-step **84.63↑**；4-step **84.29↑** | chunk-wise 4-step **84.37↑**；2-step noisy-context **84.24↑** | Wan2.1 T2V；需连同 FPS/latency 和训练 preset 阅读。noisy-context 配置的吞吐为 **17.4 FPS↑**，另一 2-step 配置为 **25.6 FPS↑**。 |
-| FEB-Cache（[FEB-Cache](../papers/feb-cache.md)） | CogVideoX 50-step 原模型 **80.91↑**；FEB-Cache **78.79↑** | 延迟 **142.10 s↓→98.01 s↓** | 缓存加速伴随质量分下降；比较限于论文中的 CogVideoX 设置。 |
-| Jenga（[Jenga](../papers/jenga.md)） | HunyuanVideo baseline **82.74↑**；AttenCarve-only **83.42↑**；ProRes-only **82.85↑**；组合 **84.65↑**；Jenga-Flash **82.73↑** | Jenga-Flash 报告 **8.83×↑** 加速 | 组合行的 NFE、分辨率调度和稀疏率不同；8.83× 是组合系统结果。 |
+| 论文 / 配置 | VBench 报告字段 | 分数 | 评测前提与细分维度边界 |
+|---|---|---:|---|
+| Causal-rCM，frame-wise 2-step（[Causal-rCM](../papers/causal-rcm.md)） | VBench-T2V total（总分） | **84.63↑** | Wan2.1 T2V；论文此处报告总分与配置对照，已核验摘录未包含底层维度分数。吞吐 12.2 FPS。 |
+| Causal-rCM，frame-wise 1-step | VBench-T2V total（总分） | **84.63↑** | 同一论文；15.9 FPS。 |
+| Causal-rCM，frame-wise 4-step | VBench-T2V total（总分） | **84.29↑** | 同一论文配置对照；不能由总分推断每个 VBench 维度均提升。 |
+| Causal-rCM，chunk-wise 4-step | VBench-T2V total（总分） | **84.37↑** | 同一论文；17.4 FPS。 |
+| Causal-rCM，2-step noisy-context | VBench-T2V total（总分） | **84.24↑** | 同一论文；25.6 FPS，需连同吞吐/延迟看质量效率折中。 |
+| FEB-Cache，CogVideoX 原模型 / FEB-Cache（[FEB-Cache](../papers/feb-cache.md)） | VBench 总分 | **80.91↑ / 78.79↑** | 50-step CogVideoX；加速后总分下降。论文摘录未保留各子维度分数；延迟 142.10→98.01 秒。 |
+| Jenga，HunyuanVideo baseline / AttenCarve-only / ProRes-only / AttenCarve+ProRes / Jenga-Flash（[Jenga](../papers/jenga.md)） | VBench 总分 | **82.74↑ / 83.42↑ / 82.85↑ / 84.65↑ / 82.73↑** | 论文 Table 1 配置；各变体的 NFE、分辨率调度和稀疏设置不同，Jenga-Flash 8.83× 是组合系统结果。精读摘录未保留底层维度分数，不能从总分断言哪些具体维度变化。 |
+| LongLive-2.0，NVFP4（[LongLive-2.0](../papers/longlive-2-0.md)） | Total（总分） | **83.14↑** | 1280×720、2 步、5B、45.7 FPS；不同分辨率/模型规模/精度与其他行并非严格匹配。 |
+| LongLive-2.0，NVFP4 | Quality（汇总项） | **85.40↑** | 与 Total、Semantic 并列报告的汇总字段，不是单一底层维度。 |
+| LongLive-2.0，NVFP4 | Semantic（汇总项） | **74.12↑** | 不能用 Semantic 代替对象、动作、关系等各个语义维度分数；该表未逐项给出。 |
 
-### VBench-Long：60 秒长视频
+> **阅读规则：**标准 VBench 含多个底层维度，但上述多数论文/已核验精读记录只给总分或 Quality/Semantic 等汇总字段。此处保留原始报告层级并标明信息缺口；只有论文确实给出分项数值时才进行逐项横向展示。不要把总分当成维度齐全的结果。
 
-| 模型 / 来源 | 主要读数 | 模型特有子项 | 评测前提与备注 |
-|---|---|---|---|
-| LongLive-2.0（[LongLive-2.0](../papers/longlive-2-0.md)） | 平均排名 **3.67↓** | 主体一致性 **97.48↑**；背景一致性 **97.00↑**；运动平滑 **98.86↑**；NVFP4 平均排名 **3.83↓** | 平均排名越低越好；子项越高越好。60 秒长视频协议，不与普通短视频 VBench 混比。 |
+### VBench-Long：60 秒长视频（按论文报告的维度展开）
+
+| 模型（[LongLive-2.0](../papers/longlive-2-0.md) Table 5） | 平均排名 ↓ | 主体一致性 ↑ | 背景一致性 ↑ | 运动平滑 ↑ | 动态程度 ↑ | 美学质量 ↑ | 成像质量 ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| NOVA | 8.50 | 77.50 | 88.06 | 98.94 | 12.00 | 47.53 | 44.97 |
+| MAGI-1 | 6.67 | 79.46 | 87.76 | 99.26 | 56.00 | 52.10 | 54.54 |
+| Causal-Forcing | 6.50 | 93.52 | 94.12 | 95.74 | 72.32 | 51.24 | 62.30 |
+| SkyReels-V2 | 6.00 | 84.99 | 89.95 | 98.67 | 44.00 | 57.64 | 66.67 |
+| Self-Forcing | 5.83 | 95.84 | 95.27 | 98.20 | 51.72 | 56.05 | 62.22 |
+| CausVid | 5.33 | 86.75 | 89.85 | 98.47 | 52.00 | 62.88 | 67.47 |
+| Rolling-Forcing | 4.50 | 94.09 | 94.47 | 98.65 | 36.00 | 63.50 | 72.42 |
+| LongLive | 4.17 | 97.13 | 95.89 | 98.61 | 44.56 | 58.17 | 67.56 |
+| LongLive-2.0 | 3.67 | 97.48 | 97.00 | 98.86 | 60.62 | 53.68 | 65.51 |
+| LongLive-2.0 → NVFP4 | 3.83 | 97.62 | 96.97 | 98.94 | 45.88 | 53.72 | 66.24 |
+
+平均排名越低越好，其余五个质量/运动维度越高越好。此为 60 秒 VBench-Long 结果，不能与上方普通短视频 VBench 混成同一排行榜。完整维度数值来自 LongLive-2.0 Table 5；这是本库当前已核验材料中可逐维比较的结果例子。
 
 ### dense-output 对照：稀疏加速生成与原模型输出的差异
 
