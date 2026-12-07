@@ -6,7 +6,7 @@
 
 1. [Model pipeline](topics/model-pipeline.md)：先看典型多模态生成管线和 infra 负载位置。
 2. [Training data](topics/training-data.md)：补充多模态生成训练数据和阶段配置。
-3. [Generation benchmarks](topics/generation-benchmarks.md)：按任务区分公开基准、数据集、指标和系统测量；[逐篇评测索引](evidence/generation-benchmark-index.md)覆盖本域 22 篇 Paper。
+3. [Generation benchmarks](topics/generation-benchmarks.md)：按任务区分公开基准、数据集、指标和系统测量；[按数据集整理的结果页](../../99_references/datasets/multimodal-generation-benchmarks.md)汇总已核验的模型分数和评测前提。
 4. [Diffusion evolution](surveys/diffusion-evolution.md)：看 diffusion/flow 从图像到视频、音频、3D、world model 的时间线。
 5. [近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)：按 Dense/MoT、total/active 参数、数据模态与 dtype、AR/diffusion/hybrid 比较 2026-01-28 至 2026-07-28 的 25 个系统。
 6. [Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)：从 2026 最新算法推导 serving、并行、kernel、内存、互联和硬件趋势。
@@ -30,7 +30,7 @@
 - Supplement：[Cosmos 3 Q&A](supplements/cosmos-3-q-and-a.md)
 - Word 交付：[Diffusion 多模态生成与 AI Infra](supplements/multimodal-diffusion-infra.docx)
 - Evidence：[Figure inventory](evidence/figure-inventory.md)
-- Benchmark Evidence：[逐篇评测索引](evidence/generation-benchmark-index.md)
+- Dataset benchmark results：[按数据集整理的多模态生成结果](../../99_references/datasets/multimodal-generation-benchmarks.md)
 - LongLive-2.0 Evidence：[Figure inventory](evidence/longlive-2-0-figure-inventory.md)
 
 ## Obsidian Properties

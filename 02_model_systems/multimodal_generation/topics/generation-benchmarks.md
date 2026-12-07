@@ -4,10 +4,10 @@
 > - 文档类型：Topic
 > - 领域入口：[README](../README.md)
 > - 上位汇总：[Diffusion evolution](../surveys/diffusion-evolution.md)
-> - 逐篇证据：[22 篇 Paper 的评测索引](../evidence/generation-benchmark-index.md)
+> - 数据集结果：[按数据集查看多模态生成 Benchmark](../../../99_references/datasets/multimodal-generation-benchmarks.md)
 > - 证据资产：无
 
-这里的“benchmark”严格指有明确任务、样本/提示词和评分协议的评测集。FID、FVD、PSNR、VBench 分数、每秒帧数等是**指标**；ImageNet、COCO 等是**数据集**；“在 ImageNet 上报告 FID”才构成可解释的评测设置。部分技术报告使用未公开提示词或私有人评，不能与可复现的公开 benchmark 等同。以下目录基于本域 [22 篇 canonical Paper](../evidence/generation-benchmark-index.md)，不是全行业所有榜单的穷举。
+这里的“benchmark”严格指有明确任务、样本/提示词和评分协议的评测集。FID、FVD、PSNR、VBench 分数、每秒帧数等是**指标**；ImageNet、COCO 等是**数据集**；“在 ImageNet 上报告 FID”才构成可解释的评测设置。部分技术报告使用未公开提示词或私有人评，不能与可复现的公开 benchmark 等同。以下目录基于本域已整理的 canonical Paper，不是全行业所有榜单的穷举；已核验数值按数据集归档于[多模态生成 Benchmark 结果页](../../../99_references/datasets/multimodal-generation-benchmarks.md)。
 
 ## 任务目录
 
@@ -35,4 +35,4 @@
 
 ## 对比论文时的最小记录
 
-每个分数应同时记录：**任务与输入模态、benchmark 版本和 split、提示词/样本数、输出分辨率与时长、采样步数和引导设置、评分器/人评协议、模型与硬件、是否含编码/解码耗时**。缺任一关键项时，只把表格视为该论文协议内的结果，不做跨论文精确排名。逐篇出现位置与缺口见[评测索引](../evidence/generation-benchmark-index.md)。
+每个分数应同时记录：**任务与输入模态、benchmark 版本和 split、提示词/样本数、输出分辨率与时长、采样步数和引导设置、评分器/人评协议、模型与硬件、是否含编码/解码耗时**。缺任一关键项时，只把表格视为该论文协议内的结果，不做跨论文精确排名。逐项模型分数与评测前提见[按数据集组织的结果页](../../../99_references/datasets/multimodal-generation-benchmarks.md)。
