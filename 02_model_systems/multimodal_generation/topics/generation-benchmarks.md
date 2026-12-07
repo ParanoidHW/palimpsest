@@ -6,24 +6,24 @@
 > - 上位汇总：[Diffusion evolution](../surveys/diffusion-evolution.md)
 > - 证据资产：无
 
-这里的“benchmark”严格指有明确任务、样本/提示词和评分协议的评测集。FID、FVD、PSNR、VBench 分数、每秒帧数等是**指标**；ImageNet、COCO 等是**数据集**；“在 ImageNet 上报告 FID”才构成可解释的评测设置。部分技术报告使用未公开提示词或私有人评，不能与可复现的公开 benchmark 等同。以下目录基于本域已整理的 canonical Paper，不是全行业所有榜单的穷举。下文同一数据集内并列已核验的代表性结果，并为各项指标标注方向及模型对应的评测前提。
+这里的“benchmark”严格指有明确任务、样本/提示词和评分协议的评测集。FID、FVD、PSNR、VBench 分数、每秒帧数等是**指标**；ImageNet、COCO 等是**数据集**；“在 ImageNet 上报告 FID”才构成可解释的评测设置。部分技术报告使用未公开提示词或私有人评，不能与可复现的公开 benchmark 等同。以下目录基于本域已整理的 canonical Paper，不是全行业所有榜单的穷举。下文同一数据集内并列已核验的代表性结果。论文若报告 benchmark 的细分维度，表格逐项保留；若论文只报告总分或汇总分，则明确标为汇总项，不将其伪装成完整维度结果。每项指标均标注方向及模型对应的评测前提。
 
 ## 任务目录
 
-| 问题 | 常见 benchmark / 评测设置 | 主要读数 | 使用边界与本库例子 |
-|---|---|---|---|
-| 文本生图是否遵循对象、数量与关系 | GenEval；GenEval2 | 组合指令正确率或综合得分 | GenEval 与 GenEval2 的题集、评分器不同，不能把分数直接并列；见 [BAGEL](../papers/bagel.md)、[dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md) |
-| 图像质量与文本渲染如何 | Qwen-Image-Bench、LongText-Bench、SpatialGenEval | 综合质量、长文本绘制、空间关系 | 子维度和评审模型会改变结论；这些榜单在 [dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md) 的生成表中出现，属跨域补充 |
-| 指令编辑是否保留原图并完成修改 | GEdit-Bench、IntelligentBench | 指令遵循、语义一致性、感知质量 | IntelligentBench 是作者提出且使用模型裁判；GEdit 不应拿来代替无参照 T2I 质量；见 [BAGEL](../papers/bagel.md) |
-| 视频生成的视觉质量、运动与条件遵循 | VBench、VBench++、VBench-Long | 质量/语义/运动子维度；长时一致性 | 版本、T2V/I2V、时长、分辨率、提示词不同就不是同一赛道；见 [MAGI-1](../papers/magi-1.md)、[LongLive-2.0](../papers/longlive-2-0.md)、[Vega](../papers/vega.md) |
-| 视频是否遵守物理或交互控制 | Physics-IQ、PAIBench、WBench Navigation、SANA-WM-Bench | 物理现象、Physical AI 场景、导航交互、相机轨迹误差 | 视频观感高不等于物理正确或闭环控制成功；见 [MAGI-1](../papers/magi-1.md)、[Cosmos 3](../papers/cosmos-3.md)、[EchoWM](../papers/echowm.md) |
-| 视觉编码器能否保留原图 | ImageNet、TokBench 上的重建协议 | rFID、PSNR、SSIM、LPIPS、文字/人脸相似度 | 重建不是从文本生成新图；rFID 与生成 FID 的比较对象不同；见 [DC-AE](../papers/dcae.md)、[dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md) |
-| 类别条件图像生成的分布质量 | ImageNet 256/512；LSUN 等数据集上的生成协议 | FID-50K、sFID、IS、precision/recall | 必须固定生成样本数、分辨率、条件、采样步数与特征提取实现；见 [DiT](../papers/dit.md)、[LDM](../papers/ldm.md)、[PixelDiT](../papers/pixeldit.md) |
-| 视频加速后是否接近原模型 | 相同提示词/种子下的 dense 输出对照，辅以 VBench | PSNR、SSIM、LPIPS、VBench 与延迟 | 与 dense 输出相似并不等于生成视频本身优质；见 [Sparse VideoGen](../papers/sparse-videogen.md)、[Sparse VideoGen2](../papers/sparse-videogen2.md) |
+| 问题                | 常见 benchmark / 评测设置                                 | 主要读数                             | 使用边界与本库例子                                                                                                                           |
+| ----------------- | --------------------------------------------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 文本生图是否遵循对象、数量与关系  | GenEval；GenEval2                                    | 组合指令正确率或综合得分                     | GenEval 与 GenEval2 的题集、评分器不同，不能把分数直接并列；见 [BAGEL](../papers/bagel.md)、[dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md) |
+| 图像质量与文本渲染如何       | Qwen-Image-Bench、LongText-Bench、SpatialGenEval      | 综合质量、长文本绘制、空间关系                  | 子维度和评审模型会改变结论；这些榜单在 [dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md) 的生成表中出现，属跨域补充                                    |
+| 指令编辑是否保留原图并完成修改   | GEdit-Bench、IntelligentBench                        | 指令遵循、语义一致性、感知质量                  | IntelligentBench 是作者提出且使用模型裁判；GEdit 不应拿来代替无参照 T2I 质量；见 [BAGEL](../papers/bagel.md)                                                  |
+| 视频生成的视觉质量、运动与条件遵循 | VBench、VBench++、VBench-Long                         | 质量/语义/运动子维度；长时一致性                | 版本、T2V/I2V、时长、分辨率、提示词不同就不是同一赛道；见 [MAGI-1](../papers/magi-1.md)、[LongLive-2.0](../papers/longlive-2-0.md)、[Vega](../papers/vega.md)  |
+| 视频是否遵守物理或交互控制     | Physics-IQ、PAIBench、WBench Navigation、SANA-WM-Bench | 物理现象、Physical AI 场景、导航交互、相机轨迹误差  | 视频观感高不等于物理正确或闭环控制成功；见 [MAGI-1](../papers/magi-1.md)、[Cosmos 3](../papers/cosmos-3.md)、[EchoWM](../papers/echowm.md)                 |
+| 视觉编码器能否保留原图       | ImageNet、TokBench 上的重建协议                            | rFID、PSNR、SSIM、LPIPS、文字/人脸相似度    | 重建不是从文本生成新图；rFID 与生成 FID 的比较对象不同；见 [DC-AE](../papers/dcae.md)、[dNaViT 跨域精读](../../multimodal_understanding/papers/dnavit.md)        |
+| 类别条件图像生成的分布质量     | ImageNet 256/512；LSUN 等数据集上的生成协议                    | FID-50K、sFID、IS、precision/recall | 必须固定生成样本数、分辨率、条件、采样步数与特征提取实现；见 [DiT](../papers/dit.md)、[LDM](../papers/ldm.md)、[PixelDiT](../papers/pixeldit.md)                    |
+| 视频加速后是否接近原模型      | 相同提示词/种子下的 dense 输出对照，辅以 VBench                     | PSNR、SSIM、LPIPS、VBench 与延迟       | 与 dense 输出相似并不等于生成视频本身优质；见 [Sparse VideoGen](../papers/sparse-videogen.md)、[Sparse VideoGen2](../papers/sparse-videogen2.md)        |
 
 ## 按数据集汇总的代表性结果
 
-以下按数据集或 benchmark 整理本域及相关跨域精读中已核验的代表性分数。同一节优先使用该评测的主要读数；模型额外报告的细分项列在“模型特有子项”，协议差异列在“评测前提与备注”。分数是论文报告值，不构成跨论文排行榜。
+以下按数据集或 benchmark 整理本域及相关跨域精读中已核验的代表性分数。按论文实际报告的指标层级列出：有细分项时逐项展开；仅有汇总分时保留汇总口径并说明缺少哪些细项。协议差异随结果注明。分数是论文报告值，不构成跨论文排行榜。
 
 **箭头表示指标方向：↑ 越高越好；↓ 越低越好。** 表内吞吐、速度、准确率和质量分数按定义标注 ↑，延迟、误差、FID 类距离指标标注 ↓；同一行含多种指标时逐项标注。`未摘录`表示当前已核验的精读材料没有保留该数值，不代表论文未报告。T2V/I2V/V2V 分别指文本/图像/视频条件视频生成；CFG 指无分类器引导，NFE 指模型函数评估次数。
 
@@ -153,11 +153,18 @@
 |---|---|---|---|
 | MAGI-1（[MAGI-1](../papers/magi-1.md)） | V2V **56.02↑**；I2V **30.23↑** | VideoPoet V2V **29.50↑** | 模态条件不同应分开看；模型规模、数据与训练目标未匹配，不能据此把差距因果归于 AR。 |
 
-### WBench Navigation：交互导航综合分（↑）
+### WBench Navigation：综合分与五个细分维度（↑）
 
-| 模型 / 来源 | 主要读数 | 模型特有子项 | 评测前提与备注 |
-|---|---|---|---|
-| EchoWM（[EchoWM](../papers/echowm.md)） | Average **81.7↑** | EchoWM-Flash **81.0↑**；次高基线 HiDream-O1-World **80.9↑**；EchoWM Consistency **89.8↑**，Flash **77.5↑**；Flash Interaction **87.9↑** | 158 个交互导航案例；综合分包含自动/模型裁判维度。各子项方向均为 ↑，综合分领先不代表每一维都领先。 |
+| 评测维度 | EchoWM | EchoWM-Flash | 其他论文报告值 | 评测前提与备注 |
+|---|---:|---:|---:|---|
+| Average（综合） | **81.7↑** | **81.0↑** | HiDream-O1-World **80.9↑** | 158 个交互导航案例；综合字段不能替代各维度。 |
+| Quality | **81.5↑** | **81.1↑** | HiDream-O1-World **81.0↑** | 视觉质量子项。 |
+| Setting | **79.4↑** | **88.3↑** | HiDream-O1-World **82.2↑** | Flash 比 base 高 8.9。 |
+| Interaction | **87.2↑** | **87.9↑** | HiDream-O1-World **80.0↑** | Flash 比 base 高 0.7。 |
+| Consistency | **89.8↑** | **77.5↑** | HiDream-O1-World **88.0↑** | Flash 比 base 低 12.3；不能概括为所有能力无损。 |
+| Physical | **70.6↑** | **70.1↑** | HiDream-O1-World **73.3↑** | 综合分领先不代表各维度都领先。 |
+
+来源：[EchoWM](../papers/echowm.md) Table 3。评价包含自动/模型裁判项；模型规模、数据及推理步数不完全匹配。
 
 ### SANA-WM-Bench：长时相机控制与轨迹
 
@@ -166,11 +173,46 @@
 | EchoWM-Flash（[EchoWM](../papers/echowm.md)） | 961 帧 Hard split rotation error **14.221°↓** | VBench Simple/Hard **80.13↑ / 81.06↑**；未蒸馏 EchoWM Hard rotation error **12.05°↓** | 长时控制/漂移评测；旋转误差越低越好，VBench 越高越好。不是短视频质量排行榜。 |
 | EchoWM（[EchoWM](../papers/echowm.md)） | 241 帧 VBench **83.91↑ / 83.96↑** | Hard split rotation error **1.697°↓**；SANA-WM Hard rotation error **1.248°↓** | 241 帧短时设定；不能与上方 961 帧结果直接比较。 |
 
-### PAIBench：Physical AI 场景评分（Domain / Robot 分数 ↑）
+### PAIBench：Physical AI 场景维度（↑）
 
-| 模型 / 来源 | 主要读数 | 模型特有子项 | 评测前提与备注 |
-|---|---|---|---|
-| Cosmos 3 Reasoner 初始化消融（[Cosmos 3](../papers/cosmos-3.md)） | T2V Domain **73.7↑→75.7↑**；I2V Domain **80.0↑→80.8↑** | T2V Robot **66.5↑→71.3↑**；增量分别 **+2.0↑、+0.8↑、+4.8↑** | 相同 Nano 架构、从头训练、90K iterations/256 GPUs，只替换 understanding initialization。Domain/Robot 评分不等于真实机器人闭环成功率。 |
+| 生成条件 | 评测维度 | 无 Reasoner initialization | 有 Reasoner initialization | 变化 | 评测前提 |
+|---|---|---:|---:|---:|---|
+| T2V | Domain | 73.7 | 75.7 | **+2.0↑** | 相同 Nano 架构、从头训练、90K iterations/256 GPUs，只替换 understanding initialization。 |
+| T2V | Robot | 66.5 | 71.3 | **+4.8↑** | 分项不等于真实机器人闭环成功率。 |
+| I2V | Domain | 80.0 | 80.8 | **+0.8↑** | 与 T2V 分开报告，不合并成单一平均值。 |
+| I2V | Robot | 未摘录 | 未摘录 | 未摘录 | Table 28 文字摘录未保留此项，不由 Domain 推算。 |
+| T2V / I2V | Quality | 近似相当（未摘录） | 近似相当（未摘录） | 未摘录 | Paper review 只作定性描述，未留可核验数值。 |
+
+来源：[Cosmos 3](../papers/cosmos-3.md) Table 28。
+
+### HunyuanVideo 1.5：作者 Rating 维度与 GSB 成对比较
+
+Rating 采用作者自建维度，方向均为 ↑。仅列当前精读文档中逐项保留的分数；“未摘录”不能视作零分或推断结果。
+
+| 条件 / 维度 | HunyuanVideo 1.5 | 论文对照中可核验的值 | 解读 |
+|---|---:|---|---|
+| T2V：结构稳定性 | **79.75↑** | Wan2.2 73.75；Kling2.1 66.74；Seedance 68.69；Veo3 75.62 | HY1.5 高于这些对照。 |
+| T2V：指令遵循 | **61.57↑** | Veo3 73.77 | HY1.5 低于 Veo3。 |
+| T2V：审美 | **63.30↑** | 全部对照分数未摘录 | Paper review 说明并非表中最佳；不补猜其他模型数值。 |
+| T2V：一致性 / 画质 / 运动 | 未摘录 | 未摘录 | 五维 Rating 的其余维度未在现有文字摘录中保留完整数字。 |
+| I2V 720p：视觉质量 | **60.33↑** | 其他模型值未摘录 | Paper review 指为表中最高。 |
+| I2V 720p：运动 | **58.62↑** | Seedance 60.47；Veo3 60.91 | HY1.5 低于二者。 |
+| I2V 720p：指令遵循 / 审美 / 结构稳定 | 未摘录 | 未摘录 | 不由 T2V 维度推断。 |
+
+GSB 的 HY Win Rate 是“HY 更好比例减去对手更好比例”，正值偏向 HunyuanVideo 1.5，负值偏向对手；它不是胜局占非平局的比例。
+
+| 条件 | 对手 | HY Win Rate（百分点） | 方向 |
+|---|---|---:|---|
+| T2V | Wan2.2 | **+17.12↑** | 偏向 HY1.5 |
+| T2V | Kling | **+12.60↑** | 偏向 HY1.5 |
+| T2V | Seedance | **+11.02↑** | 偏向 HY1.5 |
+| T2V | Veo3 | **−10.32↓** | 偏向 Veo3 |
+| I2V | Wan | **+12.65↑** | 偏向 HY1.5 |
+| I2V | Kling | **+9.72↑** | 偏向 HY1.5 |
+| I2V | Seedance | **−5.77↓** | 偏向 Seedance |
+| I2V | Veo3 | **−3.61↓** | 偏向 Veo3 |
+
+来源：[HunyuanVideo 1.5](../papers/hunyuanvideo-1-5.md) §5.1–5.2。作者评测提示词、默认配置、量表与置信区间未公开，结果只能在其协议内解读，不能当作可复现公共榜单。
 
 ### 其他已确认但当前未保留可比主分的评测
 
@@ -178,7 +220,7 @@
 |---|---|---|
 | VBench++ | [Vega](../papers/vega.md) | Paper 确认评测覆盖；当前已核验的精读摘录未保留可复核的主榜单数字。 |
 | DOVER | [Cosmos 3](../papers/cosmos-3.md) | 报告视觉质量与运动忠实度；主榜全量数字未摘录。 |
-| HunyuanVideo 1.5 作者五维评分与 GSB | [HunyuanVideo 1.5](../papers/hunyuanvideo-1-5.md) | 作者协议；当前摘录含 T2V 结构稳定性 **79.75↑**、指令遵循 **61.57↑**，I2V 视觉质量 **60.33↑**、运动 **58.62↑**。提示词与原始评分未公开，不作公共榜单。 |
+| HunyuanVideo 1.5 Rating / GSB | [HunyuanVideo 1.5](../papers/hunyuanvideo-1-5.md) | Rating 与 GSB 的细分结果见下表；这是作者协议，提示词、量表、原始标注及置信区间未公开，不与公开 benchmark 榜单混排。 |
 | SANA-Video 2.0、Helios、SwiftFusion、Qwen-Image-2.0 | [SANA-Video 2.0](../papers/sana-video-2.md)、[Helios](../papers/helios.md)、[SwiftFusion](../papers/swiftfusion.md)、[Qwen-Image-2.0](../papers/qwen-image-2-0.md) | 当前精读摘录未保留可核验且可放入相应公共 benchmark 表格的完整主分；性能时间、系统效率或局部消融应回各 Paper 查阅。 |
 | GenEval2 / GEdit-Bench | [dNaViT](../../multimodal_understanding/papers/dnavit.md) | 本页已列出已保留数值；其余 LongText-Bench、SpatialGenEval 等维度未在当前摘录中保留完整结果。 |
 
