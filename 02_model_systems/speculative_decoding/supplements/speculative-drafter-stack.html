@@ -182,29 +182,9 @@ a { color: var(--accent); }
 </figure>
 <p>保留原问题，由目标模型逐 token 生成新回答。这一步产出的 QA 可供后续在线或离线特征提取复用。</p>
 </details><h3 class="subheading">目标特征的两种生产路径</h3><p>目标模型对已有问答执行一次预填充，生成训练所需的隐藏状态。离线方案将特征写入存储，在线方案在训练期间按请求传给训练器。</p>
-<section class="feature-compare" id="feature-path-comparison" aria-labelledby="feature-budget">
-<div class="feature-compare-intro"><h4 id="feature-budget">Open-PerfectBlend 全量训练要搬多少目标特征？</h4>
-<p>以 DeepSeek-V4.1-Flash 的 DSpark 为例，每个有效 token 交付 <strong>30 KiB</strong> 特征。按全量 1,420,909 条对话、平均每条 1,024 个有效 token 估算，一遍要搬 <strong>40.65 TiB</strong>。离线把这批特征保存下来供后续实验读取，在线则在训练器消费时生产和传输。</p></div>
-<div class="budget-body">
-<p>两条路径都可以使用原回答，或先用同一目标模型重生成回答，再对完整对话做一次预填充。以下按每条对话保留一条轨迹计算。有效长度指套用目标模型模板、分词和截断后实际导出特征的位置数，包括问题和回答。DSpark 论文采用约 130 万个提示重生成回答并训练十轮，这里用公开数据集的全量行数预算。<a href="speculative-drafter-datasets.html">数据集口径</a> · <a href="../papers/dspark.md">DSpark 训练设置</a></p>
-<div class="budget-scroll"><table class="matrix"><caption>同一份数据训练十轮，平均有效长度按 1,024 计</caption>
-<thead><tr><th scope="col">考虑因素</th><th scope="col">离线 · 先生产再读盘</th><th scope="col">在线 · 随训练生产</th></tr></thead>
-<tbody><tr><th scope="row">容量与复用</th><td>一次写 40.65 TiB，十轮累计读 406.53 TiB。固定目标版本和输入，多组草稿实验可共享这份缓存。</td><td>可以只保留在途批次。若跨轮缓存零命中，十轮累计生产和传送 406.53 TiB。重用刚生产的样本能减少重复前向。</td></tr>
-<tr><th scope="row">持续供给</th><td>训练器合计消费 10,000 token/s 时，读端至少持续提供 307.2 MB/s 的特征净载荷。打乱样本后应按实际分片访问测吞吐。</td><td>同速训练要求生产端合计提取 10,000 token/s，传输端提供 2.46 Gbit/s 净带宽。若实测有效载荷占线速 70%，链路线速至少 3.51 Gbit/s。</td></tr>
-<tr><th scope="row">目标模型卡时</th><td>假设一个已能装载目标模型的 8 卡实例合计达到 10,000 token/s，一次生产约 40.4 小时，即 323 GPU·h。生产结束可将这组卡交给下一项任务。</td><td>同一实例、十轮全量重算约 404 小时，即 3,233 GPU·h。训练器和生产端并行占卡。停顿、重试与吞吐不匹配会增加预留机时。</td></tr>
-<tr><th scope="row">等待与恢复</th><td>先等缓存或首个分片就绪。按样本 ID 为已完成分片建索引，重启后只补缺失分片。如果只能留 5 TiB，按该均长一片理论可容约 17.5 万条，全量至少分九片。</td><td>以整条 4,096 token 请求计，每条 120 MiB。64 条同时驻留约需 7.5 GiB 特征缓冲。若生产端和训练端各留一份，合计约 15 GiB。通过有界队列、释放回执和按样本重试控制积压。</td></tr>
-<tr><th scope="row">版本与重做</th><td>保存目标权重版本、层号、分词模板、token ID 和张量类型。更换回答或前缀会改变后续隐藏状态，按受影响样本重提。</td><td>请求与返回值携带相同的版本和样本标识。生产端切换权重时应按版本隔离在途结果，训练器校验位置、张量形状和数值类型后再消费。</td></tr></tbody></table></div>
-<p><strong>如何选。</strong>在这个十轮算例中，约 41 TiB 可重复读取的空间可节省九遍目标前向，约 2,910 GPU·h。若目标权重或回答频繁变化，能复用的轮数会下降。只有一遍训练时，两边各做一次目标前向，主要取舍转为磁盘写读与在线同时占卡。分片离线可以压低峰值容量，但若每轮都丢弃并重建分片，就会失去跨轮节省的卡时。</p>
-<details class="reading-detail"><summary>展开核算依据、长度区间与额外监督开销</summary>
-<p>官方文本模型有 40 层，隐藏宽度为 5,120。参考实现进入第 37、38、39 层前分别沿四路残差取均值，再拼接三个向量。以 BF16 导出，每个位置为 3 × 5,120 × 2 = 30,720 字节。草稿块长 5 描述每次提议的窗口，完整序列的特征按每个位置保存一次。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/config.json">官方固定版本配置</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/inference/model.py">官方特征提取与草稿输入</a></p>
-<div class="budget-scroll"><table class="matrix"><caption>一次全量提取的长度敏感性（无压缩、单副本）</caption><thead><tr><th>平均有效 token / 条</th><th>全量有效 token</th><th>每条特征</th><th>全量特征</th></tr></thead><tbody>
-<tr><td>512</td><td>7.28 亿</td><td>15 MiB</td><td>20.33 TiB</td></tr>
-<tr><td>1,024</td><td>14.55 亿</td><td>30 MiB</td><td>40.65 TiB</td></tr>
-<tr><td>2,048</td><td>29.10 亿</td><td>60 MiB</td><td>81.31 TiB</td></tr>
-<tr><td>4,096</td><td>58.20 亿</td><td>120 MiB</td><td>162.61 TiB</td></tr></tbody></table></div>
-<p>这些长度用于预算。若 4,096 是训练上限，只有逐条填充到上限并保存填充位置，或所有样本确实都达到上限时，才应按最后一行采购。实际容量可用分片中所有导出位置数之和乘 30,720 字节复算。每增加一个相同宽度的 BF16 监督向量，主算例另加 13.55 TiB。若每个位置都保存词表 129,280 维的 BF16 logits，另加约 342.16 TiB。token、索引、文件系统预留、额外副本和网络协议开销另计。</p>
-<p>卡时按「实际计算的 token 数 ÷ 实测实例吞吐 ÷ 3,600 × 实例卡数」换算。上表的 8 卡与吞吐仅用于换算，具体设备需实测同长度分布下的预填充。重生成回答时还须计入提示预填充及逐 token 解码，例如平均新生成 512 个 token 会另外产生约 7.28 亿个输出 token，按独立测得的生成吞吐计时。草稿反向训练和最终部署验证各自单列。</p>
-</details></div></section>
+<p><strong>离线提取。</strong>训练开始前，目标模型读入完整问答，把每个位置的隐藏状态按样本写入磁盘。草稿模型第一轮从磁盘读取，第二轮再遇到同一条问答，仍可读取同一份特征。只要输入、目标权重和提取层固定，目标模型算一遍即可。</p>
+<p><strong>在线提取。</strong>训练器取到一批问答时，请求目标模型计算隐藏状态，经网络接收张量后训练。若消费后就释放张量，下一轮遇到相同问答时要再算一次。若缓存仍然有效并命中，则可以跳过这次计算。在线方案的目标模型机时取决于实际重新提取了多少位置。</p>
+
 <details class="reading-detail">
 <summary>离线特征提取：从目标模型到 SSD / NVMe 缓存</summary>
 <figure class="stack-figure">
@@ -222,7 +202,30 @@ a { color: var(--accent); }
 <button class="drawing-size" type="button" aria-controls="drawing-online" aria-pressed="false">原尺寸查看</button>
 </figure>
 <article class="path-card online"><h4>在线 Producer / Consumer</h4><p>目标模型侧作为 Producer 提取特征，训练侧作为 Consumer 接收并消费。</p><ul><li>减少全量落盘，便于扩大训练数据。</li><li>需要处理 tensor 暂存、注册、传输、重试和训练侧等待。</li><li>可复用 serving 与 Prefill–Decode 分离中的缓存传输思路。</li></ul></article><div aria-label="在线隐藏状态传输步骤，从 Trainer 请求经 Producer 注册到 Mooncake，再由 Consumer 获取" class="transfer-map" role="img"><span>Trainer DP rank<br/><small>发送 QA 请求</small></span><i>→</i><span>Target Producer<br/><small>提取 hidden states</small></span><i>→</i><span>Mooncake<br/><small>注册 tensor 并返回 handle</small></span><i>→</i><span>Consumer<br/><small>按 handle 经 TCP / RDMA 获取</small></span><i>→</i><span>Trainer<br/><small>校验并训练</small></span></div><p class="caption">在线方案的关键接口是 Producer 与 Consumer 之间可复用的暂存和传输链路，HiddenStatesTransfer 与 HiddenStatesBackend 属于对应实现组件。</p><p>部署验证服务还要加载转换后的草稿权重，估算机时时应单独计入这一角色。</p>
-</details><details class="reading-detail"><summary>分别核算回答生成、特征生产与部署验证的资源</summary><article class="card wide" id="resources"><h2>资源依赖：回答生成与特征生产分开核算</h2><p>目标模型服务承担两种不同工作：训练前可选的回答重生成，以及对已有完整 token 序列执行 prefill、提取隐藏状态。后者不需要逐 token decode；但在线提取会让目标服务在 drafter 训练期间持续占用加速卡。</p><details><summary><b>资源紧张时的路径选择</b></summary><ol><li>先盘点已有回答。若其分布满足训练目标，可直接提取特征，避免全量重生成。</li><li>用 1--2 万条样本比较在线与固定特征。固定特征生产完成后关闭 producer，再训练 drafter；相同特征可跨 epoch 复用。</li><li>同步比较回答生成、特征生产、drafter 训练的 GPU-hours，峰值并发卡数、特征存储和读写吞吐、总 wall-clock 与接受指标。固定特征会把目标卡占用前移，但增加存储和数据搬运，不能只凭是否常驻服务判断成本。</li><li>全量缓存过大时，再测试按数据分片生产和训练，并验证 target checkpoint、层定义与样本 token 序列一致。</li></ol></details><p>prompt-only 的一遍式回答生成并捕获每个 decode step 的隐藏状态，需要新增跨 worker 的 token 对齐、传输、重试和反压机制；现有 SpecForge Online capture 对完整序列做 prefill，不等于已经实现该能力。详见 <a href="../topics/speculator-training-data-lifecycle.md">训练数据生命周期中的资源分析</a>。</p></article></details><details class="implementation-example"><summary>具体实现示例：DeepSpec-npu online_train 流程</summary><section aria-labelledby="deepspec-flow-title" class="process-flow" id="deepspec-online-train">
+</details><section class="feature-compare" id="feature-path-comparison" aria-labelledby="feature-budget">
+<div class="feature-compare-intro"><h4 id="feature-budget">Open-PerfectBlend 全量训练要搬多少目标特征？</h4>
+<p>以 DeepSeek-V4.1-Flash 的 DSpark 为例，每个有效 token 交付 <strong>30 KiB</strong> 特征。按全量 1,420,909 条对话、平均每条 1,024 个有效 token 估算，一遍要搬 <strong>40.65 TiB</strong>。离线把这批特征保存下来供后续实验读取，在线则在训练器消费时生产和传输。</p></div>
+<div class="budget-body">
+<p>两条路径都可以使用原回答，或先用同一目标模型重生成回答，再对完整对话做一次预填充。以下按每条对话保留一条轨迹计算。有效长度指套用目标模型模板、分词和截断后实际导出特征的位置数，包括问题和回答。DSpark 论文采用约 130 万个提示重生成回答并训练十轮，这里用公开数据集的全量行数预算。<a href="speculative-drafter-datasets.html">数据集口径</a> · <a href="../papers/dspark.md">DSpark 训练设置</a></p>
+<div class="budget-scroll"><table class="matrix"><caption>同一份数据训练十轮，平均有效长度按 1,024 计</caption>
+<thead><tr><th scope="col">考虑因素</th><th scope="col">离线 · 先生产再读盘</th><th scope="col">在线 · 随训练生产</th></tr></thead>
+<tbody><tr><th scope="row">容量与复用</th><td>一次写 40.65 TiB，十轮累计读 406.53 TiB。固定目标版本和输入，多组草稿实验可共享这份缓存。</td><td>可以只保留在途批次。若跨轮缓存零命中，十轮累计生产和传送 406.53 TiB。重用刚生产的样本能减少重复前向。</td></tr>
+<tr><th scope="row">持续供给</th><td>训练器合计消费 10,000 token/s 时，读端至少持续提供 307.2 MB/s 的特征净载荷。打乱样本后应按实际分片访问测吞吐。</td><td>同速训练要求生产端合计提取 10,000 token/s，传输端提供 2.46 Gbit/s 净带宽。若实测有效载荷占线速 70%，链路线速至少 3.51 Gbit/s。</td></tr>
+<tr><th scope="row">目标模型卡时</th><td>此处采用示例吞吐，尚无对应 GPU 型号的实测值。假设一个已能装载目标模型的 8 卡实例合计达到 10,000 token/s，一次生产约 40.4 小时，即 323 GPU·h。生产结束可将这组卡交给下一项任务。</td><td>假设十轮均无缓存命中，需提取 1,420,909 × 1,024 × 10 个位置。按 8 卡整实例合计 10,000 个有效输入 token/s 计算，除以 10,000 再除以 3,600 得 404.17 小时，乘 8 张卡得约 3,233 GPU·h。训练器和生产端并行占卡。停顿、重试与吞吐不匹配会增加预留机时。</td></tr>
+<tr><th scope="row">等待与恢复</th><td>先等缓存或首个分片就绪。按样本 ID 为已完成分片建索引，重启后只补缺失分片。如果只能留 5 TiB，按该均长一片理论可容约 17.5 万条，全量至少分九片。</td><td>以整条 4,096 token 请求计，每条 120 MiB。64 条同时驻留约需 7.5 GiB 特征缓冲。若生产端和训练端各留一份，合计约 15 GiB。通过有界队列、释放回执和按样本重试控制积压。</td></tr>
+<tr><th scope="row">版本与重做</th><td>保存目标权重版本、层号、分词模板、token ID 和张量类型。更换回答或前缀会改变后续隐藏状态，按受影响样本重提。</td><td>请求与返回值携带相同的版本和样本标识。生产端切换权重时应按版本隔离在途结果，训练器校验位置、张量形状和数值类型后再消费。</td></tr></tbody></table></div>
+<p><strong>如何选。</strong>在这个十轮算例中，约 41 TiB 可重复读取的空间可节省九遍目标前向，约 2,910 GPU·h。若目标权重或回答频繁变化，能复用的轮数会下降。只有一遍训练时，两边各做一次目标前向，主要取舍转为磁盘写读与在线同时占卡。分片离线可以压低峰值容量，但若每轮都丢弃并重建分片，就会失去跨轮节省的卡时。</p>
+<details class="reading-detail"><summary>展开核算依据、长度区间与额外监督开销</summary>
+<p>官方文本模型有 40 层，隐藏宽度为 5,120。参考实现进入第 37、38、39 层前分别沿四路残差取均值，再拼接三个向量。以 BF16 导出，每个位置为 3 × 5,120 × 2 = 30,720 字节。草稿块长 5 描述每次提议的窗口，完整序列的特征按每个位置保存一次。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/config.json">官方固定版本配置</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/inference/model.py">官方特征提取与草稿输入</a></p>
+<div class="budget-scroll"><table class="matrix"><caption>一次全量提取的长度敏感性（无压缩、单副本）</caption><thead><tr><th>平均有效 token / 条</th><th>全量有效 token</th><th>每条特征</th><th>全量特征</th></tr></thead><tbody>
+<tr><td>512</td><td>7.28 亿</td><td>15 MiB</td><td>20.33 TiB</td></tr>
+<tr><td>1,024</td><td>14.55 亿</td><td>30 MiB</td><td>40.65 TiB</td></tr>
+<tr><td>2,048</td><td>29.10 亿</td><td>60 MiB</td><td>81.31 TiB</td></tr>
+<tr><td>4,096</td><td>58.20 亿</td><td>120 MiB</td><td>162.61 TiB</td></tr></tbody></table></div>
+<p>这些长度用于预算。若 4,096 是训练上限，只有逐条填充到上限并保存填充位置，或所有样本确实都达到上限时，才应按最后一行采购。实际容量可用分片中所有导出位置数之和乘 30,720 字节复算。每增加一个相同宽度的 BF16 监督向量，主算例另加 13.55 TiB。若每个位置都保存词表 129,280 维的 BF16 logits，另加约 342.16 TiB。token、索引、文件系统预留、额外副本和网络协议开销另计。</p>
+<p>卡时按「实际计算的 token 数 ÷ 实测实例吞吐 ÷ 3,600 × 实例卡数」换算。上表的 8 卡与吞吐仅用于换算，具体设备需实测同长度分布下的预填充。重生成回答时还须计入提示预填充及逐 token 解码，例如平均新生成 512 个 token 会另外产生约 7.28 亿个输出 token，按独立测得的生成吞吐计时。草稿反向训练和最终部署验证各自单列。</p>
+</details></div></section>
+<details class="reading-detail"><summary>分别核算回答生成、特征生产与部署验证的资源</summary><article class="card wide" id="resources"><h2>资源依赖：回答生成与特征生产分开核算</h2><p>目标模型服务承担两种不同工作：训练前可选的回答重生成，以及对已有完整 token 序列执行 prefill、提取隐藏状态。后者不需要逐 token decode；但在线提取会让目标服务在 drafter 训练期间持续占用加速卡。</p><details><summary><b>资源紧张时的路径选择</b></summary><ol><li>先盘点已有回答。若其分布满足训练目标，可直接提取特征，避免全量重生成。</li><li>用 1--2 万条样本比较在线与固定特征。固定特征生产完成后关闭 producer，再训练 drafter；相同特征可跨 epoch 复用。</li><li>同步比较回答生成、特征生产、drafter 训练的 GPU-hours，峰值并发卡数、特征存储和读写吞吐、总 wall-clock 与接受指标。固定特征会把目标卡占用前移，但增加存储和数据搬运，不能只凭是否常驻服务判断成本。</li><li>全量缓存过大时，再测试按数据分片生产和训练，并验证 target checkpoint、层定义与样本 token 序列一致。</li></ol></details><p>prompt-only 的一遍式回答生成并捕获每个 decode step 的隐藏状态，需要新增跨 worker 的 token 对齐、传输、重试和反压机制；现有 SpecForge Online capture 对完整序列做 prefill，不等于已经实现该能力。详见 <a href="../topics/speculator-training-data-lifecycle.md">训练数据生命周期中的资源分析</a>。</p></article></details><details class="implementation-example"><summary>具体实现示例：DeepSpec-npu online_train 流程</summary><section aria-labelledby="deepspec-flow-title" class="process-flow" id="deepspec-online-train">
 <h2 id="deepspec-flow-title">DeepSpec-npu online_train：从提示数据到可部署草稿模型</h2>
 <p>流程依据 DeepSpec-npu 的 <code>online_train</code> 分支（代码提交 <code>2b730e053b15f7a607b8548cd07a9a88b2659b42</code>）整理。左侧选择阶段，右侧查看对应的细粒度流程；图数据保存在本页 JSON 中，由 ELK.js 排列节点，并输出为可缩放的 SVG。“目标模型”指被投机解码验证的完整模型，“草稿模型”指负责提出候选 token 的较小模型。</p>
 <div class="flow-explorer">
