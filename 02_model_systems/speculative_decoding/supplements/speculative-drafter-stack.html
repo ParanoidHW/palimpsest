@@ -14,25 +14,14 @@
 .feature-compare{margin:18px 0 22px;border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
 .feature-compare-intro{padding:15px 18px;background:#f8fafc;border-bottom:1px solid var(--line)}
 .feature-compare-intro strong{color:var(--ink)}
-.feature-compare-grid{display:grid;grid-template-columns:150px 1fr 1fr}
-.feature-compare-grid>*{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
-.feature-compare-grid>*:nth-child(3n+1){background:#fbfcfd;color:var(--muted);font-size:13px;font-weight:650}
-.feature-compare-grid>*:nth-child(3n+2){border-left:1px solid var(--line);background:#f1f8f7}
-.feature-compare-grid>*:nth-child(3n){border-left:1px solid var(--line);background:#f6f0fb}
-.feature-compare-grid>h4{margin:0;font-size:15px;color:var(--ink)}
-.feature-compare-grid>p{margin:0;line-height:1.6}
-.feature-compare-grid>p:last-child,.feature-compare-grid>h4:nth-last-child(1){border-bottom:0}
-.feature-compare-label{font:600 12px/1.4 "IBM Plex Mono",monospace;color:var(--muted)}
-.feature-compare-badge{display:inline-block;margin-bottom:5px;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700}
-.feature-compare-badge.offline{background:#d8f0eb;color:#145b55}
-.feature-compare-badge.online{background:#e9def8;color:#5b3a88}
-.feature-compare-grid ul{margin:5px 0 0;padding-left:18px}
-.feature-compare-grid li{margin:3px 0}
-.feature-decision{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px;padding:0 18px 18px}
-.feature-decision div{padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px}
-.feature-decision b{display:block;margin-bottom:4px;color:var(--blue)}
-@media(max-width:900px){.wrap{width:auto}.content,.chapter{max-width:none}.feature-compare-grid{grid-template-columns:105px 1fr 1fr}.feature-compare-grid>*{padding:10px 9px;font-size:13px}.feature-decision{grid-template-columns:1fr;padding-left:12px;padding-right:12px}}
-@media(max-width:600px){.feature-compare-grid{display:block}.feature-compare-grid>*{border-left:0!important;border-bottom:0}.feature-compare-grid>h4{padding-top:16px}.feature-compare-grid>p{padding-top:0;padding-bottom:14px}.feature-compare-grid>*:nth-child(3n+2),.feature-compare-grid>*:nth-child(3n){border-top:1px dashed #cbd6df}.feature-compare-label{display:block;background:#fbfcfd!important}}
+.budget-body { padding: 0 18px 16px; }
+.feature-compare-intro h4 { margin: 0; font-size: 1.15rem; }
+.budget-scroll { overflow-x: auto; }
+.budget-scroll table { min-width: 480px; table-layout: fixed; }
+.budget-scroll caption { text-align: left; font-weight: 700; padding: 12px 8px; }
+.budget-scroll th:first-child { width: 21%; }
+.budget-scroll td, .budget-scroll th { padding: 12px; line-height: 1.65; }
+.budget-scroll thead { background: var(--wash); }
 </style>
 <style>
 :root{--ink:#17212b;--muted:#5d6b78;--line:#d9e1e8;--bg:#f5f7fa;--card:#fff;--blue:#1769aa;--teal:#117a72;--amber:#a85d00;--purple:#7047a5;--red:#b23a48}
@@ -193,19 +182,30 @@ a { color: var(--accent); }
 </figure>
 <p>保留原问题，由目标模型逐 token 生成新回答。这一步产出的 QA 可供后续在线或离线特征提取复用。</p>
 </details><h3 class="subheading">目标特征的两种生产路径</h3><p>目标模型对已有问答执行一次预填充，生成训练所需的隐藏状态。离线方案将特征写入存储，在线方案在训练期间按请求传给训练器。</p>
-<div class="feature-compare" id="feature-path-comparison">
-<div class="feature-compare-intro"><strong>先看差异，再看流程图。</strong> 离线方案把等待时间换成存储和一次性生产；在线方案把存储压力换成训练期间的传输、缓存和同步。</div>
-<div class="feature-compare-grid">
-<div class="feature-compare-label">方案</div><h4><span class="feature-compare-badge offline">离线</span><br>固定特征缓存</h4><h4><span class="feature-compare-badge online">在线</span><br>按需特征传输</h4>
-<div class="feature-compare-label">目标模型做什么</div><p>对已有 token 序列执行一次 prefill，提取 hidden states 并批量写入 SSD / NVMe。回答已经存在时不需要 decode。</p><p>对已有 token 序列执行一次 prefill，提取 hidden states，训练期间按请求交给 Trainer。回答已经存在时不需要 decode。</p>
-<div class="feature-compare-label">Trainer 如何拿到特征</div><p>从固定 cache 读取。相同特征可以跨 epoch 复用，生产结束后可以关闭 Producer。</p><p>通过 Mooncake 或等价 TCP / RDMA 链路获取。Trainer 需要等待请求、handle、tensor 传输和校验完成。</p>
-<div class="feature-compare-label">主要成本</div><p>一次性 Producer 计算、写入吞吐和存储空间。空间随特征层数、有效 token 总数、隐藏维度和 dtype 线性增长。</p><p>训练期间持续占用目标模型服务，并承担暂存、注册、传输、重试、backpressure 和训练侧等待成本。</p>
-<div class="feature-compare-label">版本与一致性</div><p>cache 必须绑定 target checkpoint、特征层定义、token 序列、tokenizer / chat template 与 dtype。更换关键定义通常需要重新生产。</p><p>Producer 与 serving 必须使用同一个 target。每个样本需要校验 token IDs、shape、dtype 和有限值，避免传输问题伪装成训练问题。</p>
-<div class="feature-compare-label">集群生命周期</div><p>Producer → cache → Trainer。特征生产完成后，训练侧可独立运行。</p><p>Target Producer + Mooncake / 传输服务 + Trainer 同时存在。部署验证服务还要单独加载转换后的草稿权重。</p>
-<div class="feature-compare-label">适用情形</div><p>小到中等规模数据、存储可承受、需要重复实验或希望固定输入特征的场景。</p><p>数据规模较大、难以一次性落盘，或希望按训练需求逐步生产特征的场景。</p>
-</div>
-<div class="feature-decision"><div><b>优先离线</b>需要可复现、可跨 epoch 复用，且存储预算充足。</div><div><b>优先在线</b>数据量大或特征不适合全量落盘，能接受传输与同步复杂度。</div><div><b>先做小样本对照</b>用 1–2 万条样本同时测固定与在线特征，分开统计 GPU-hours、峰值卡数、I/O、wall-clock 与接受指标。</div></div>
-</div><details class="reading-detail">
+<section class="feature-compare" id="feature-path-comparison" aria-labelledby="feature-budget">
+<div class="feature-compare-intro"><h4 id="feature-budget">Open-PerfectBlend 全量训练要搬多少目标特征？</h4>
+<p>以 DeepSeek-V4.1-Flash 的 DSpark 为例，每个有效 token 交付 <strong>30 KiB</strong> 特征。按全量 1,420,909 条对话、平均每条 1,024 个有效 token 估算，一遍要搬 <strong>40.65 TiB</strong>。离线把这批特征保存下来供后续实验读取，在线则在训练器消费时生产和传输。</p></div>
+<div class="budget-body">
+<p>两条路径都可以使用原回答，或先用同一目标模型重生成回答，再对完整对话做一次预填充。以下按每条对话保留一条轨迹计算。有效长度指套用目标模型模板、分词和截断后实际导出特征的位置数，包括问题和回答。DSpark 论文采用约 130 万个提示重生成回答并训练十轮，这里用公开数据集的全量行数预算。<a href="speculative-drafter-datasets.html">数据集口径</a> · <a href="../papers/dspark.md">DSpark 训练设置</a></p>
+<div class="budget-scroll"><table class="matrix"><caption>同一份数据训练十轮，平均有效长度按 1,024 计</caption>
+<thead><tr><th scope="col">考虑因素</th><th scope="col">离线 · 先生产再读盘</th><th scope="col">在线 · 随训练生产</th></tr></thead>
+<tbody><tr><th scope="row">容量与复用</th><td>一次写 40.65 TiB，十轮累计读 406.53 TiB。固定目标版本和输入，多组草稿实验可共享这份缓存。</td><td>可以只保留在途批次。若跨轮缓存零命中，十轮累计生产和传送 406.53 TiB。重用刚生产的样本能减少重复前向。</td></tr>
+<tr><th scope="row">持续供给</th><td>训练器合计消费 10,000 token/s 时，读端至少持续提供 307.2 MB/s 的特征净载荷。打乱样本后应按实际分片访问测吞吐。</td><td>同速训练要求生产端合计提取 10,000 token/s，传输端提供 2.46 Gbit/s 净带宽。若实测有效载荷占线速 70%，链路线速至少 3.51 Gbit/s。</td></tr>
+<tr><th scope="row">目标模型卡时</th><td>假设一个已能装载目标模型的 8 卡实例合计达到 10,000 token/s，一次生产约 40.4 小时，即 323 GPU·h。生产结束可将这组卡交给下一项任务。</td><td>同一实例、十轮全量重算约 404 小时，即 3,233 GPU·h。训练器和生产端并行占卡。停顿、重试与吞吐不匹配会增加预留机时。</td></tr>
+<tr><th scope="row">等待与恢复</th><td>先等缓存或首个分片就绪。按样本 ID 为已完成分片建索引，重启后只补缺失分片。如果只能留 5 TiB，按该均长一片理论可容约 17.5 万条，全量至少分九片。</td><td>以整条 4,096 token 请求计，每条 120 MiB。64 条同时驻留约需 7.5 GiB 特征缓冲。若生产端和训练端各留一份，合计约 15 GiB。通过有界队列、释放回执和按样本重试控制积压。</td></tr>
+<tr><th scope="row">版本与重做</th><td>保存目标权重版本、层号、分词模板、token ID 和张量类型。更换回答或前缀会改变后续隐藏状态，按受影响样本重提。</td><td>请求与返回值携带相同的版本和样本标识。生产端切换权重时应按版本隔离在途结果，训练器校验位置、张量形状和数值类型后再消费。</td></tr></tbody></table></div>
+<p><strong>如何选。</strong>在这个十轮算例中，约 41 TiB 可重复读取的空间可节省九遍目标前向，约 2,910 GPU·h。若目标权重或回答频繁变化，能复用的轮数会下降。只有一遍训练时，两边各做一次目标前向，主要取舍转为磁盘写读与在线同时占卡。分片离线可以压低峰值容量，但若每轮都丢弃并重建分片，就会失去跨轮节省的卡时。</p>
+<details class="reading-detail"><summary>展开核算依据、长度区间与额外监督开销</summary>
+<p>官方文本模型有 40 层，隐藏宽度为 5,120。参考实现进入第 37、38、39 层前分别沿四路残差取均值，再拼接三个向量。以 BF16 导出，每个位置为 3 × 5,120 × 2 = 30,720 字节。草稿块长 5 描述每次提议的窗口，完整序列的特征按每个位置保存一次。<a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/config.json">官方固定版本配置</a> · <a href="https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash/blob/314113f8a7dadb388215396ba5fbee2c610a04d6/inference/model.py">官方特征提取与草稿输入</a></p>
+<div class="budget-scroll"><table class="matrix"><caption>一次全量提取的长度敏感性（无压缩、单副本）</caption><thead><tr><th>平均有效 token / 条</th><th>全量有效 token</th><th>每条特征</th><th>全量特征</th></tr></thead><tbody>
+<tr><td>512</td><td>7.28 亿</td><td>15 MiB</td><td>20.33 TiB</td></tr>
+<tr><td>1,024</td><td>14.55 亿</td><td>30 MiB</td><td>40.65 TiB</td></tr>
+<tr><td>2,048</td><td>29.10 亿</td><td>60 MiB</td><td>81.31 TiB</td></tr>
+<tr><td>4,096</td><td>58.20 亿</td><td>120 MiB</td><td>162.61 TiB</td></tr></tbody></table></div>
+<p>这些长度用于预算。若 4,096 是训练上限，只有逐条填充到上限并保存填充位置，或所有样本确实都达到上限时，才应按最后一行采购。实际容量可用分片中所有导出位置数之和乘 30,720 字节复算。每增加一个相同宽度的 BF16 监督向量，主算例另加 13.55 TiB。若每个位置都保存词表 129,280 维的 BF16 logits，另加约 342.16 TiB。token、索引、文件系统预留、额外副本和网络协议开销另计。</p>
+<p>卡时按「实际计算的 token 数 ÷ 实测实例吞吐 ÷ 3,600 × 实例卡数」换算。上表的 8 卡与吞吐仅用于换算，具体设备需实测同长度分布下的预填充。重生成回答时还须计入提示预填充及逐 token 解码，例如平均新生成 512 个 token 会另外产生约 7.28 亿个输出 token，按独立测得的生成吞吐计时。草稿反向训练和最终部署验证各自单列。</p>
+</details></div></section>
+<details class="reading-detail">
 <summary>离线特征提取：从目标模型到 SSD / NVMe 缓存</summary>
 <figure class="stack-figure">
 <div class="stack-scroll" id="drawing-offline" tabindex="0" aria-label="离线特征提取：从目标模型到 SSD / NVMe 缓存画布"><svg class="original-stack" role="img" aria-label="离线特征提取：从目标模型到 SSD / NVMe 缓存原图" version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 847.333251953125 549.6666412353516" width="847.333251953125" height="549.6666412353516"><!-- svg-source:excalidraw --><metadata></metadata><defs><style class="style-fonts">
