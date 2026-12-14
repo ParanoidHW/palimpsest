@@ -5,7 +5,7 @@
 1. 哪些研究领域/子领域已经有正式 Survey 或 Paper；
 2. 某篇论文是否已经完成 canonical 分析，应当复用、链接或增量更新，而不是重新生成一份。
 
-> 快照日期：2026-11-27。当前共登记 10 个正式 paper domain、108 篇 canonical Paper。
+> 快照日期：2026-12-14。当前共登记 10 个正式 paper domain、115 篇 canonical Paper。
 >
 > 作者机构元数据：`90/90` 已按论文 PDF 标题页、机构编号和角色脚注核验（2026-09-18）。其中 80 篇为个人作者署名，记录首位列名作者、明确共同一作、明确通讯作者/联系人与去重机构；10 篇为机构署名，仅记录署名机构。未披露字段保持“无法核验”，不按邮箱域名或外部履历推断。
 >
@@ -36,14 +36,14 @@
 | Domain / 子领域 | 已分析 Paper | 主要覆盖 | 当前汇总入口 | 维护判断 |
 |---|---:|---|---|---|
 | `01_ai_infra/parallelism` | 6 | DP/TP/EP/PP/SP/CP/CFGP、状态切分、通信开销与定制切分 | [Parallel partitioning taxonomy](../01_ai_infra/parallelism/surveys/parallel-partitioning-taxonomy.md) | 首版方法体系、选型、定制切分与六篇基础 Paper 已落盘；跨域系统案例采用 `link-only` |
-| `01_ai_infra/kernel/custom_attn` | 20 | LLM/VLM 与视频 diffusion 的 mask、selector、layout、kernel、量化、并行 | [Video generation sparse attention](../01_ai_infra/kernel/custom_attn/surveys/video-generation-sparse-attention.md) | 已形成跨算法—系统专题精读簇 |
+| `01_ai_infra/kernel/custom_attn` | 21 | LLM/VLM 与视频 diffusion 的 mask、selector、layout、kernel、量化、并行 | [Video generation sparse attention](../01_ai_infra/kernel/custom_attn/surveys/video-generation-sparse-attention.md) | 已形成跨算法—系统专题精读簇 |
 | `02_model_systems/ICML/2026` | 12 | diffusion/latent LM、speculative decoding、MoE/压缩、3D/多模态 | [ICML 2026 selected papers](../02_model_systems/ICML/2026/surveys/icml-2026-selected-papers.md) | 会议批次已覆盖 |
 | `02_model_systems/diffusion` | 1 | language diffusion 与 AR/diffusion/self-speculative 统一 | [Language diffusion serving](../02_model_systems/diffusion/surveys/language-diffusion-serving.md) | 单篇锚点，可继续扩展 |
 | `02_model_systems/embodied_ai` | 13 | VLA、导航、操作策略、world model、3D/4D perception、数据合成 | [Embodied AI evolution](../02_model_systems/embodied_ai/surveys/embodied-ai-evolution-infra.md) | 核心谱系已覆盖 |
 | `02_model_systems/llm_foundations` | 13 | frontier LLM 架构、规模、Infra、looped reasoning 与 linear-attention system adoption | [2026 H1 model scale](../02_model_systems/llm_foundations/surveys/2026h1-model-scale.md) · [Linear Attention Transformer evolution](../02_model_systems/llm_foundations/surveys/linear-attention-transformer-evolution.md) | 新增 Looped Transformer 推理/潜在思维 canonical Paper；Linear Transformer、RetNet、Mamba、Mamba-2/SSD、GLA、DeltaNet、Gated DeltaNet、Kimi Linear、Mamba-3、Gated DeltaNet-2 已完成独立验收；Kimi K3 复用；taxonomy 独立计入 benchmark lane |
 | `02_model_systems/multimodal_generation` | 22 | image/video/audio diffusion、AR/flow、MoT、world model、VAE、cache、稀疏 attention、serving | [Diffusion evolution](../02_model_systems/multimodal_generation/surveys/diffusion-evolution.md) | 新增 MAGI-2 Preview 的 114B/6B Multi-Head LatentMoE 与训练系统解读 |
 | `02_model_systems/multimodal_understanding` | 3 | 多模态统一嵌入、检索、离散视觉表征、视觉推理效率与思维链压缩 | [Paper Index](../02_model_systems/multimodal_understanding/evidence/paper-index.md) | DME、MCPO 与 dNaViT 已建立 canonical Paper、正式资产及双向索引 |
-| `02_model_systems/speculative_decoding` | 19 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 DFly2；与 AngelSpec/DSpark 谱系建立引用 |
+| `02_model_systems/speculative_decoding` | 20 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 PaPaSpec，覆盖逐层条件化与跨轮并行 |
 | `03_agentic_workflows/kernel_agents` | 4 | LLM 自动 kernel 生成、Ascend/NPU、test-time scaling | [Paper index](../03_agentic_workflows/kernel_agents/evidence/paper-index.md) | 当前为 Paper note，适合按需补全 |
 
 ## Paper 明细
@@ -59,7 +59,7 @@
 | DeepSpeed Ulysses: System Optimizations for Enabling Training of Extreme Long Sequence Transformer Models（arXiv:2309.14509） | 深度精读；复合收益归因受限 | [deepspeed-ulysses](../01_ai_infra/parallelism/papers/deepspeed-ulysses.md) |
 | Ring Attention with Blockwise Transformers for Near-Infinite Context（arXiv:2310.01889） | 深度精读；OpenReview 受限 | [ring-attention](../01_ai_infra/parallelism/papers/ring-attention.md) |
 
-### Custom attention（20）
+### Custom attention（21）
 
 | Paper | 状态 | Canonical |
 |---|---|---|
@@ -83,6 +83,7 @@
 | VORTA: Efficient Video Diffusion via Routing Sparse Attention（arXiv:2505.18809） | 深度精读 | [vorta](../01_ai_infra/kernel/custom_attn/papers/vorta.md) |
 | RainFusion: Adaptive Video Generation Acceleration via Multi-Dimensional Visual Redundancy（arXiv:2505.21036） | 深度精读 | [rainfusion](../01_ai_infra/kernel/custom_attn/papers/rainfusion.md) |
 | RainFusion2.0: Temporal-Spatial Awareness and Hardware-Efficient Block-wise Sparse Attention（arXiv:2512.24086；extends RainFusion） | 深度精读 | [rainfusion-2](../01_ai_infra/kernel/custom_attn/papers/rainfusion-2.md) |
+| Why Low-Precision Transformer Training Fails: An Analysis on Flash Attention（arXiv:2510.04212v4） | 深度精读；accepted-with-limitations；ICLR 2026；生产 fused kernel 泛化待验证 | [low-precision-flash-attention](../01_ai_infra/kernel/custom_attn/papers/low-precision-flash-attention.md) |
 
 ### ICML 2026 selected papers（12）
 
@@ -142,7 +143,6 @@
 | Gated Delta Networks: Improving Mamba2 with Delta Rule（Gated DeltaNet；arXiv:2412.06464） | 深度精读；accepted-with-limitations；ICLR 2025；OpenReview 正文不可得 | [gated-deltanet](../02_model_systems/llm_foundations/papers/gated-deltanet.md) |
 | Kimi Linear: An Expressive, Efficient Attention Architecture（KDA；arXiv:2510.26692v2） | 深度精读；accepted-with-limitations；technical report；Kimi Team 机构署名 | [kimi-linear](../02_model_systems/llm_foundations/papers/kimi-linear.md) |
 | Mamba-3: Improved Sequence Modeling using State Space Principles（arXiv:2603.15569） | 深度精读；accepted-with-limitations；selective SSM | [mamba-3](../02_model_systems/llm_foundations/papers/mamba-3.md) |
-| Why Low-Precision Transformer Training Fails: An Analysis on Flash Attention（arXiv:2510.04212v4） | 深度精读；accepted-with-limitations；ICLR 2026；生产 fused kernel 泛化待验证 | [low-precision-flash-attention](../01_ai_infra/kernel/custom_attn/papers/low-precision-flash-attention.md) |
 | Gated DeltaNet-2（arXiv:2605.22791） | 深度精读；accepted-with-limitations；channel-wise erase/write | [gated-deltanet-2](../02_model_systems/llm_foundations/papers/gated-deltanet-2.md) |
 | Reasoning with Latent Thoughts: On the Power of Looped Transformers（arXiv:2502.17416v1） | 深度精读；accepted-with-limitations；ICLR 2025；OpenReview 403、无官方代码 | [reasoning-with-latent-thoughts](../02_model_systems/llm_foundations/papers/reasoning-with-latent-thoughts.md) |
 
@@ -181,7 +181,7 @@
 | MCPO: Modality-Contrastive Preference Optimization for Multimodal Chain-of-Thought Compression（MCPO；arXiv:2609.04947v1；别名：Modality-Contrastive Preference Optimization） | 深度精读；版本锁定 v1；官方代码与完整时延环境未披露 | [mcpo](../02_model_systems/multimodal_understanding/papers/mcpo.md) |
 | dNaViT: Discrete Codes are General-Purpose Visual Representations（arXiv:2611.12426v1；别名：Discrete Native-resolution Vision Transformer） | 精读已起草；review/publisher 验证待完成 | [dnavit](../02_model_systems/multimodal_understanding/papers/dnavit.md) |
 
-### Speculative decoding（19）
+### Speculative decoding（20）
 
 | Paper | 状态 | Canonical |
 |---|---|---|
@@ -204,6 +204,7 @@
 | SpecPilot: Autonomous Algorithm Discovery and Systems Optimization for Speculative Decoding（arXiv:2611.02501v1；简称 SpecPilot） | 深度精读；叙事修订 v1.1.0，review validator 通过；按部署代理优化、W12、树验证、两级验证与 batch 调度；官方代码 commit 已核验，GPU 基准未独立运行。旧版 manifest 尚未恢复，迁移问题 SPEC-PILOT-MANIFEST-001 未解，canonical publication blocked | [specpilot](../02_model_systems/speculative_decoding/papers/specpilot.md) |
 | DNeo: Your Parallel Draft Model Needs Better Target Feature Encoding（arXiv:2611.21925v1；MoFA） | 深度精读；解释全连接、逐坐标受限投影与 MoFA 的区别；Table 5 报告训练 TPF，DNeo 内 MoFA/受限投影数值相差约 0.36%（原文称 0.3% 以内）；官方代码未核验；拒绝记忆消融口径有 +0.182/+0.189 TPF 差异 | [dneo](../02_model_systems/speculative_decoding/papers/dneo.md) |
 | DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity（arXiv:2611.34776v1） | 深度精读；目标稀疏 KV 与索引共享、长上下文接受长度/吞吐、消融及官方代码固定 commit | [dfly2](../02_model_systems/speculative_decoding/papers/dfly2.md) |
+| Parallel-Parallel Speculative Decoding（PaPaSpec，arXiv:2611.37439v1） | 精读已建立；发布受阻，18 项原图目视 QA 待完成 | [papaspec](../02_model_systems/speculative_decoding/papers/papaspec.md) |
 
 ### Kernel agents（4）
 
