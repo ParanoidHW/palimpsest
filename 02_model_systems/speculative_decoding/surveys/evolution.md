@@ -11,10 +11,10 @@
 
 ## 修订信息
 
-- 当前文档版本：`1.5.0`
-- 当前修订 ID：`rev-spec-evolution-october-lineage-refresh-20261027`
-- 当前修订时间：`2026-10-27T21:40:00+08:00`
-- 替代版本：`rev-spec-evolution-retrace-illustrated-20260903` / `1.4.2`
+- 当前文档版本：`1.5.1`
+- 当前修订 ID：`rev-spec-evolution-papaspec-20261214`
+- 当前修订时间：`2026-12-14T12:00:00+08:00`
+- 替代版本：`rev-spec-evolution-october-lineage-refresh-20261027` / `1.5.0`
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
 |---|---|---|---|---|---|---|
@@ -25,10 +25,15 @@
 | `rev-spec-evolution-token-recycling-readout-20260903` | `1.4.1` | `2026-09-03T22:30:00+08:00` | explanation clarification | 展开 Token Recycling adjacency matrix 的存储语义、逐层构树、并行更新与上下文丢失边界 | Token Recycling Sections 3.1-3.3、5.2 与 Appendix A.3-A.5 | minor：不改变路线判断，补足机制可读性 |
 | `rev-spec-evolution-retrace-illustrated-20260903` | `1.4.2` | `2026-09-03T23:00:00+08:00` | explanation clarification | 用流程图、位置映射和门控残差公式解释 ReTrace 如何复用 rejected suffix | ReTrace arXiv `2608.29748` 摘要与机制描述 | minor：不改变证据边界，提升可读性 |
 | `rev-spec-evolution-october-lineage-refresh-20261027` | `1.5.0` | `2026-10-27T21:40:00+08:00` | content-and-lineage update | 纳入 8 月以来已完成 canonical Paper 的最新交付，并新增 2026-10 候选对 DFlash/DSpark 谱系的摘要级识别表 | LibraSpec、Approximate SD、DPara、DLoop、D-Loop、DRelay canonical Paper；arXiv 2026-10 元数据与摘要；`evidence/2026-10-dflash-lineage-scan.md` | material：更新时间线并明确新候选的继承边界，不新增未精读 Paper |
+| `rev-spec-evolution-papaspec-20261214` | `1.5.1` | 2026-12-14 | 补充索引 | 加入 PaPaSpec | arXiv:2611.37439v1 | 补充跨轮并行的资源条件 |
+
+PaPaSpec 的 canonical Paper 与图表索引已建立，原图目视 QA 尚未完成，发布状态见 [Paper](../papers/papaspec.md)。
 
 本文是 canonical timeline；[Foundations and trends](foundations-and-trends.md#1-lossless-correctness-contract) 维护完整的 lossless correctness、accepted-length、draft/verify 成本与 KV/serving 基础合同。本文只在拒绝反馈成为独立演进路线的位置重述必要的概率守恒，以说明哪些反馈复用仍然 lossless。
 
 ## 精读证据入口
+
+**PaPaSpec** 与 [DPara](../papers/dpara.md) 都提前计算下一轮草稿。PaPaSpec 在单请求时按置信度挑选分支，随目标层完成逐步读取隐藏状态。多请求时为每个接受边界准备占位分支，再用真实补词修正。双卡相对单卡 D-PACE 的吞吐增益随并发变化，见 [PaPaSpec 并发实验](../papers/papaspec.md#为什么批量服务要换算法)。
 
 **DFly2** 借用稀疏目标模型已缓存的上下文和上一轮已算出的 top-k 索引，免去草稿器自建长上下文缓存，同时按查询从全前缀选位置。三个目标上的接受长度与单请求速度总体优于作者复训的 DSpark；DS-V4.1 在匹配每用户解码速度时，64K 部署吞吐多 62% 和 81%，属于整套系统结果。详见 [DFly2 精读](../papers/dfly2.md)。
 
@@ -506,6 +511,7 @@ $$
 | 2026-10 | DLoop | 合并多个 drafting stage，减少 target verification 频率 | [DLoop](../papers/dloop.md) |
 | 2026-10 | D-Loop | 在 diffusion block 内引入 prefix-conditioned suffix regeneration | [D-Loop](../papers/d-loop.md) |
 | 2026-10 | DRelay | 利用 global draft context 修复候选池中的早期选择错误 | [DRelay](../papers/drelay.md) |
+| 2026-11 | PaPaSpec | 逐层读取验证状态，利用等待时间重复执行草稿中间层 | [PaPaSpec](../papers/papaspec.md#让草稿器逐层读到验证结果) |
 
 对 10 月新提交论文，本轮只做谱系识别，不展开分析。摘要级结果见 [2026-10 DFlash/DSpark 谱系候选识别](../evidence/2026-10-dflash-lineage-scan.md)：DStill、ReAnchor、TreeSpark、DCOCO 分别直接延申 DFlash 或 DSpark；JetSpec++、FlashMap 属于相邻的 block/parallel drafting 发展；Packed-SS、PV-Decoding、SPOT、ORL 等属于 diffusion/self-speculative 或替代路线，当前不并入 DFlash 主线；两篇 acceptance 诊断工作只作为评测背景。
 
