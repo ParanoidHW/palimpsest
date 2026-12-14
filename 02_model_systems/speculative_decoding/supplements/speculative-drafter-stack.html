@@ -8,7 +8,6 @@
 <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
 <style>
 /* Desktop reading width and aligned comparison blocks. */
-.wrap{width:100%;max-width:none;padding-left:2vw;padding-right:2vw}
 .content{max-width:none}
 .chapter{max-width:none}
 .stack-figure{max-width:100%;margin-left:auto;margin-right:auto}
@@ -121,7 +120,10 @@
   --red: var(--accent);
 }
 header { background: #203a3d; }
-.wrap { width: min(94%, 1380px); }
+/* Reserve the navigation column and gap alongside an 80%-wide reading pane. */
+@media (min-width: 901px) {
+  .wrap { width: min(100%, calc(80% + 198px + 4vw)); margin-inline: auto; }
+}
 .chapter {
   margin: 0 0 32px;
   padding: clamp(16px, 3vw, 38px);
