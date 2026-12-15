@@ -27,13 +27,14 @@ canonical: true
 
 ## 修订信息
 
-- 当前文档版本：`1.0.0`
-- 当前修订 ID：`rev-floodgates-initial-20261215`
-- 当前修订时间：`2026-12-15T20:45:00+08:00`
+- 当前文档版本：`1.1.0`
+- 当前修订 ID：`rev-floodgates-elastic-clarification-20261215`
+- 当前修订时间：`2026-12-15T21:30:00+08:00`
 
 | 修订 ID | 文档版本 | 时间 | 修订者 | 类型 | 替代修订 | 变更摘要 | 原因 | 影响位置 | 依据 | 对结论影响 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `rev-floodgates-initial-20261215` | 1.0.0 | 2026-12-15T20:45:00+08:00 | DeepSeek Harness | initial | none | 新建 Floodgates 单篇精读、图表证据、术语与公式解释、代码/检查点核对 | 用户要求解读 loop transformers 首篇论文 | 全文与 25 张原论文图表 | arXiv v1 PDF/source、官方代码与 HF 元数据 | none |
+| `rev-floodgates-elastic-clarification-20261215` | 1.1.0 | 2026-12-15T21:30:00+08:00 | DeepSeek Harness | clarification | `rev-floodgates-initial-20261215 / 1.0.0 / 5cc864fb0d3e6ab717324dab91be26b07a6445d6de445bf564c4bf672edb3682` | 展开 §4.4：区分初始 adapter pass、窗口扩展赋值与 E 次不带 φ 的 elastic pass；补充 K0、E/W 摊销与全量窗口语义 | 用户指出 k/W 与 adapter/elastic pass 的边界容易误解 | §4.4、§4.6、§0.1.2 符号表 | Eq. (4)-(6)、Algorithm 2、官方代码 hybrid/loopahead 路径 | none：不改变结论，只澄清方法语义 |
 
 ## 0. 资料、来源与配图索引
 
@@ -79,6 +80,7 @@ canonical: true
 | $x_t$ | 第 $t$ 个 token | 作者定义 | 序列位置 | $V$ 中元素 | §2 | $x_{<t}$ 是前缀 |
 | $z_t^r$ | 第 $t$ 个 token 在第 $r$ 个 loop 的隐状态 | 作者定义 | token、loop | $\mathbb{R}^d$ | Eq. (1) | $r=0$ 是 embedding 之后的状态 |
 | $f_\theta$ | 共享层块 | 作者定义 | 所有 loop | 函数 | Eq. (1) | 不是单个 decoder 层 |
+| $f_{\theta,\phi}$ | 带 adapter $\phi$ 的共享层块前向 | 本文记号 | 初始草稿 | 函数 | Eq. (4) 的展开 | 不是论文原文的独立符号；用于与 elastic pass 的 $f_\theta$ 区分 |
 | $c_r^{<t}$ | 前 $t$ 个 token 在第 $r$ 个 loop 的 key/value 上下文 | 作者定义 | loop、前缀位置 | 每层 K/V 张量 | Eq. (1) | $c_R^{<t}$ 是 deep prefix cache |
 | $R$ | 每个 token 的 loop 次数 | 作者定义 | 模型/推理 | 正整数；Ouro 4，其他默认 32 | §2，Table 5 | 不是独立层数 |
 | $g$ | 输出头 | 作者定义 | 每个 slot/token | $\mathbb{R}^d\to\Delta^{|V|-1}$ | §2 | 验证时保持冻结 |
@@ -90,6 +92,9 @@ canonical: true
 | $\theta$ | 基础模型参数 | 作者定义 | 验证/基础模型 | 冻结 | Eq. (5) | 包括共享层块 |
 | $w_j$ | 第 $j$ 个草稿位置的损失权重 | 作者定义 | 训练 | 归一化后和为 1；$w_j\propto e^{-(j-1)/4}$ | Eq. (5) | 不是接受概率 |
 | $E$ | elastic pass 数 | 作者定义 | 推理 | $E=0$ 表示不做额外细化 | Eq. (6) | 不是总草稿 pass 数 |
+| $e$ | elastic pass 索引 | 作者/本文 | $1,\dots,E$ | 正整数 | Eq. (6) 展开 | 上标 $(e)$ 表示第 $e$ 次 pass |
+| $K_0$ | 初始草稿数；Ouro 为 $k$，prelude-core-coda 为 $k+1$ | 本文记号 | 初始草稿/窗口扩展 | 正整数 | §3，Table 7 | 不是窗口 $W$；用于写扩展条件 $K_0<j\le W$ |
+| $\mathbf{E}_{d_j}$ | token $d_j$ 的 embedding | 作者定义 | 草稿槽位输入 | $\mathbb{R}^d$ | Eq. (6) | 与 elastic pass 数 $E$ 不同；论文用粗体 $\mathbf{E}$ 表示 embedding |
 | $W$ | elastic 窗口长度 | 作者定义 | 推理 | $W\ge k$ | Eq. (6) | 不是验证预算 |
 | $\alpha_{b,j}$ | 第 $b$ 个序列第 $j$ 个槽位的草稿置信度 | 作者定义 | batch、槽位 | $[0,1]$ | §3 | 是 $q_j(d_j)$ |
 | $\pi_{b,j}$ | 前 $j$ 个槽位都被接受的概率估计 | 作者定义 | batch、槽位 | $[0,1]$ | Eq. (7) | $\pi_{b,j}=\prod_{i=1}^j\alpha_{b,i}$ |
@@ -237,13 +242,53 @@ $$
 
 ### 4.4 弹性细化
 
-当模型默认 loop 数很多（例如 32）时，一个浅循环可能太浅，长草稿的接受率会下降。论文让预训练 loop 本身对窗口 $W\ge k$ 做 $E$ 次额外转发，而不使用 adapter：
+当模型默认 loop 数很多（例如 32）时，一个浅循环可能太浅，长草稿的接受率会下降。论文让预训练 loop 本身对窗口 $W\ge k$ 做 $E$ 次额外转发，而不使用 adapter。这里最容易误解的是把“训练用 $k$、草稿用 $W$”理解成 adapter 从 $k$ 外推到 $W$；实际上，$k$ 仍是训练和初始单次草稿的块大小，$W$ 是推理时展开的细化窗口，只有初始那一次 pass 使用 adapter $\phi$，之后的 $E$ 次 pass 只使用基座共享层块 $f_\theta$。
+
+先把三个计算分开写。初始适配器 pass 是 Eq. (4) 的那一次，记作上标 $(0)$；这里用 $f_{\theta,\phi}$ 表示“$\theta$ 冻结、$\phi$ 在草稿槽位上激活”，只是本文为了和后面的 $f_\theta$ 区分而加的记号：
 
 $$
-(\hat z_t,\dots,\hat z_{t+W})\leftarrow f_\theta\!\left((\hat z_{t+j},\operatorname{Ed}_j)_{j=0}^{W};\,c_R^{<t}\right),\qquad d_j\leftarrow\operatorname{arg\,max} g(\hat z_{t+j}).
+(\hat z_t^{(0)},\hat z_{t+1}^{(0)},\dots,\hat z_{t+k}^{(0)})
+=f_{\theta,\phi}\!\left((z_t^0,m,\dots,m);\,c_R^{<t}\right),
+\qquad q_j^{(0)}=g(\hat z_{t+j}^{(0)}),
+\quad j=1,\dots,k.
 $$
 
-这个公式回答的是“在不训练新参数的情况下，怎样用预训练 loop 继续改进草稿”。输入是窗口内每个位置的特征、上一轮草稿 token 的 embedding 和 deep prefix cache；输出是更新后的特征和草稿 token。$E=0$ 表示只做一次初始草稿；$E>0$ 表示在初始草稿之后再做 $E$ 次细化。每次 pass 并行更新 $W$ 个位置，所以论文用 $E/W$ 的“每位置有效 loop 成本”来描述它的摊销，而不是说每个位置单独跑了 $E$ 次 loop。代码默认对 4-loop 的 Ouro 选 $E=0$，对 32-loop 模型选 $E=24$；Table 8 显示 32-loop 模型上 $E=24$ 在 12/14 个 greedy 任务和 12/14 个 sampling 任务上更快，例外包括 Huginn 的 GSM8K/MATH-500 等。这里的关键是：$E$ 不是越大越好，它随 verifier 深度 $R$、窗口 $W$ 和任务难度变化；论文在 100 道 held-out 题上选 $E$，再在测试集上报告。
+这一步的输入是 $k+1$ 个槽位（1 个已接受 token + $k$ 个 mask），输出是 $k$ 个草稿分布。对 Ouro，$k$ 个 mask 得到 $k$ 个草稿；对 prelude-core-coda 模型，槽位对齐到“下一个 token”，最后一个已接受 token 的槽位也产出草稿，所以初始草稿是 $k+1$ 个（论文 Table 7 的 `Drafts per pass` 是 13）。为简洁，下面用 $K_0$ 表示初始草稿数：Ouro 的 $K_0=k$，prelude-core-coda 的 $K_0=k+1$。训练损失覆盖的是这 $K_0$ 个初始草稿位置（Eq. (5) 在 Ouro 上写 $k$ 个位置；prelude-core-coda 的 shift 模型多出 slot 0 的那个草稿）；adapter 没有被训练成在 $W>K_0$ 上直接读出。
+
+接着是窗口扩展。它不是一次新的前向，而是对窗口内尚未训练的 $K_0+1,\dots,W$ 位置做赋值：
+
+$$
+d_j^{(0)}\leftarrow d_{K_0}^{(0)},\qquad
+\hat z_{t+j}^{(0)}\leftarrow z_{t+j}^0,\qquad
+K_0<j\le W.
+$$
+
+前 $K_0$ 个位置保留 Eq. (4) 的隐状态和草稿 token；第 $K_0+1,\dots,W$ 个位置用重复的最后一个已训练草稿 token 填满，隐状态用这个重复 token 的 embedding $z_{t+j}^0$ 初始化。这里没有新的 adapter 计算，也没有为目标位置单独跑一次前向；“后 $W-K_0$ 个位置在推理时扩展”指的只是窗口长度和这些初始值在推理时确定，而不是为每个新位置各跑一次模型。
+
+然后才是 $E$ 次 elastic pass。记第 $e$ 次 pass 的输出上标为 $(e)$，输入是上一次的特征和草稿 token：
+
+$$
+(\hat z_t^{(e)},\dots,\hat z_{t+W}^{(e)})
+=f_\theta\!\left((\hat z_{t+j}^{(e-1)},\mathbf{E}_{d_j^{(e-1)}})_{j=0}^{W};\,c_R^{<t}\right),
+\qquad
+d_j^{(e)}=\operatorname{arg\,max} g(\hat z_{t+j}^{(e)}),
+\quad e=1,\dots,E.
+$$
+
+这里 $\mathbf{E}_{d_j}$ 是 token $d_j$ 的 embedding，不是 elastic pass 数 $E$；$d_0^{(e)}=x_t$ 是锚点。每次 pass 都把整个窗口 $j=0,\dots,W$（锚点 + $W$ 个草稿位置）一次性送入共享层块，并行更新所有位置，再统一读出新的 $d_j$。这一步不带 $\phi$；前 $K_0$ 个位置从 adapter 的初值出发，后面 $W-K_0$ 个位置从重复 token 的 embedding 出发，但它们在每次 pass 里都被一起计算。$E$ 次 pass 结束后，验证器用完整目标模型一次验证 $W+1$ 个位置（Eq. (3) 把 $k$ 换成 $W$），接受连续前缀。
+
+因此，对“实现上是否是适配器跑 $k$ 个、$E$ 个 pass 跑全量 $W$ 个”的准确回答是：适配器只在初始那一次 pass 上跑 $k+1$ 个槽位（读出 $K_0$ 个草稿）；$E$ 次 elastic pass 每次跑全量 $W+1$ 个位置（锚点 + $W$ 个草稿），不再使用适配器。不是“adapter 跑 $k$ 个位置、后续每 pass 只算新增的 $W-k$ 个位置”。下面的整理表不是原论文的 Table，只是把各阶段的计算摊开：
+
+| 阶段 | 输入窗口 | 是否用 adapter | 前向次数/loop 数 |
+|---|---|---|---|
+| 初始适配器草稿 | $k+1$ 个槽位 | 是（$\phi$ 激活） | 1 次共享层块前向 |
+| 窗口扩展 | $K_0+1,\dots,W$ | 否（赋值） | 0 次前向 |
+| Elastic pass | $W+1$ 个位置 | 否（只用 $f_\theta$） | $E$ 次前向，每次 1 个 loop |
+| 验证 | $W+1$ 个位置 | 否 | 1 次目标模型前向，$R$ 个 loop |
+
+成本要按这张表读。表里的“1 个 loop”指一次共享层块前向；对 Ouro 是整栈一次，对 prelude-core-coda 还包含 prelude/coda 的一次转发（代码 `LOOPS_PER_PASS` 默认 1，Huginn 为 2）。论文的 $E/W$ 是把 $E$ 次 elastic pass 的总 loop 计算按 $W$ 个位置摊薄后的“每位置有效 loop 成本”，不是每个位置只跑了 $E/W$ 次 loop；每个位置在每次 pass 里都被计算。初始草稿那 1 次 pass 覆盖 $k+1$ 个槽位，验证那 1 次 pass 覆盖 $W+1$ 个位置并跑 $R$ 个 loop；两者都不包含在 $E/W$ 里。对 4-loop 的 Ouro，一个 loop 是 1/4 个解码步，再做 $E>0$ 的细化通常不划算，所以论文选 $E=0$；对 32-loop 模型，一个 loop 是 1/32 个解码步，$E=24$ 才可能划算。Table 8 显示 32-loop 模型上 $E=24$ 在 12/14 个 greedy 任务和 12/14 个 sampling 任务上更快，例外包括 Huginn 的 GSM8K/MATH-500；Figure 9 显示 $E=0$ 的接受率在第 12 位后快速下降，$E=24$ 把 50% 接受率延伸到 23–32 位，而位置 24 仍有 44–86% 接受率（DAS-Wave 为 20–67%）。$E$ 不是越大越好，它随 verifier 深度 $R$、窗口 $W$ 和任务难度变化；论文在 100 道 held-out 题上选 $E$。
+
+与 train-short/infer-long 的关系也可以说清楚：训练长度 $k$ 与推理窗口 $W$ 确实解耦，但解耦方式不是让 adapter 在 $W$ 上外推，而是让 adapter 只负责前 $K_0$ 个槽位的 warm start，后面由基座 loop 做 refinement。论文把它和 Jacobi/DAS-Wave 区分开：后者从重复 token 或未初始化状态开始细化，Floodgates 从训练好的 k-block 开始，因此需要更少的 pass。官方代码里对应的是 `hybrid:J,k,gamma` 的 `loopahead` 路径：`scripts/bench_greedy.sh` 的注释写明每个 pass 在 `WINDOW`（默认 32）个草稿位置上运行 `LOOPS_PER_PASS` 次 loop，`J` 对应论文的 $E$；`floodgates/engines/raven_engine.py` 的 `_draft_wave` 用训练好的 drafter 块播种窗口、hybrid 关闭窗口增长，每一轮都计算全部 `gamma+1` 个位置，细化阶段的 `_stack` 不传入 drafter 的 LoRA。`scripts/train_ouro.sh` 用 `--rounds-max 1 --no-state --no-noise`，也说明 adapter 只训练初始单次草稿，elastic pass 不参与训练。
 
 ### 4.5 并发服务：自适应验证预算
 
@@ -262,6 +307,7 @@ $$
 - “LoRA 让验证器无损”不是说草稿器和验证器参数相同：草稿路径有额外的低秩增量 $\phi$，验证路径没有；验证器权重 $\theta$ 和输出头 $g$ 冻结，所以接受规则检查的仍然是目标模型。
 - “all-depth training 让浅循环会多 token 预测”是把基础模型的性质和 adapter 训练混在一起：基础模型每个 loop 只被监督预测紧接着的下一个 token；多位置读出是 adapter 在 mask 槽位上训练的，deep prefix cache 的读取也是 adapter 训练出来的。
 - “$E=0$”不是“没有 pass”：$E=0$ 仍然有一次初始的单循环草稿；$E$ 是初始草稿之后的额外 elastic pass 数。$E>0$ 的每次 pass 并行更新窗口内所有位置，不是逐个 token 串行细化。
+- “训练 $k$、推理 $W$”不是 adapter 的 train-short/infer-long：adapter 只负责初始 $k+1$ 槽位的草稿；$W$ 窗口的扩展位置用最后一个已训练草稿重复初始化，随后由不带 $\phi$ 的基座 loop 在每次 elastic pass 中全量计算。
 - “batch-invariant kernels”不是“batch 维并行”：它指每个 token 的数值归约顺序不依赖同批其他 token，从而让 plain decoding 和 speculative decoding 的 greedy 输出逐位一致；它不改变算法本身。
 - “lossless”要分两层：算法上，验证合同保持目标模型分布；数值上，单请求 bf16 并行验证会因归约顺序产生至多 7 题差异（Table 10），batched serving 用 `DET=1` 才能逐位一致（Appendix B.3）。论文的 Table 1 把 Floodgates 称为 lossless，是在算法合同意义上说的。
 
