@@ -153,7 +153,7 @@
 
 | Paper | 状态 | Canonical |
 |---|---|---|
-| Looped Models are Fast Multi-Token Predictors（Floodgates；arXiv:2611.33896v1） | 深度精读；官方代码与七个检查点已核验，未独立重跑 GPU | [floodgates](../02_model_systems/loop_transformers/papers/floodgates.md) |
+| Looped Models are Fast Multi-Token Predictors（Floodgates；arXiv:2611.33896v1） | 深度精读；v1.1.0 已澄清 k/W 语义；官方代码与七个检查点已核验，未独立重跑 GPU | [floodgates](../02_model_systems/loop_transformers/papers/floodgates.md) |
 
 ### Multimodal generation（22）
 
