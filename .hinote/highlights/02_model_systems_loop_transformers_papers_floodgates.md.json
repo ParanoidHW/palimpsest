@@ -1,0 +1,24 @@
+{
+  "version": "2.0",
+  "lastModified": 1797339622386,
+  "highlights": {
+    "highlight-811962598-19169": {
+      "text": "论文让预训练 loop 本身对窗口 $W\\ge k$ 做 $E$ 次额外转发，而不使用 adapter",
+      "position": 19169,
+      "created": 1797339448703,
+      "updated": 1797339622386,
+      "backgroundColor": "#ffeb3b",
+      "contextBefore": "环次数多就会自动多 token 预测”。 ### 4.4 弹性细化 当模型默认 loop 数很多（例如 32）时，一个浅循环可能太浅，长草稿的接受率会下降。",
+      "contextAfter": "： $$ (\\hat z_t,\\dots,\\hat z_{t+W})\\leftarrow f_\\theta\\!\\left((\\hat z_{t+j},\\ope",
+      "textFingerprint": "论文让预训练 loop 本身对窗口 $W\\ge k$ 做 $E$ 次额外转发，而不使用 adapter",
+      "comments": [
+        {
+          "id": "comment-1797339448703-ed3kqs5ti",
+          "content": "疑问：k应该仍是单次pass blocksize吧？这里其实讲的是草稿模型的训短推长问题？训练用k但草稿用W，如何去做？另外每次pass是否是W个token全量的计算？",
+          "created": 1797339448703,
+          "updated": 1797339622386
+        }
+      ]
+    }
+  }
+}

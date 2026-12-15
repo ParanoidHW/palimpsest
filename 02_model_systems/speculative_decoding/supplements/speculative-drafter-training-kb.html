@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>投机草稿模型训练 · 全栈知识库</title>
-  <meta name="description" content="以《投机推理全栈视角》为主脉络，系统整理投机沙盘、草稿模型训练角色、特征提取与传输、接受率评价体系，以及训推一致性、validation 虚高、regen 与数据量四个关键问题；训练与评测数据集、算法调研另见独立子页。">
+  <meta name="description" content="以《投机推理全栈视角》为主脉络，系统整理投机沙盘、草稿模型训练角色、特征提取与传输、接受率评价体系，以及训推一致性、validation 虚高、regen 与数据量四个关键问题；训练与评测数据集、算法调研、DeepSpec-NPU 工程适配另见独立子页。">
   <style>
 /* =========================================================
    投机草稿模型训练 · 全栈知识库
@@ -3324,11 +3324,14 @@ body.nav-open {
         <a class="toc-link toc-external" href="speculative-algorithm-survey.html" data-crumb="子页面 · 算法调研" aria-label="打开算法调研子页">
           <span class="toc-num">A</span><span>算法调研</span>
         </a>
+        <a class="toc-link toc-external" href="speculative-deepspec-npu.html" data-crumb="子页面 · DeepSpec-NPU 工程适配" aria-label="打开 DeepSpec-NPU 工程适配子页">
+          <span class="toc-num">N</span><span>DeepSpec-NPU</span>
+        </a>
       </div>
     </nav>
 
     <div class="sidebar-foot">
-      以 5 份核心文档为主脉络；3 份 Excalidraw 已重绘为 SVG。<br>
+      以 5 份核心文档为主脉络；3 份 Excalidraw 已重绘为 SVG；DeepSpec-NPU 工程适配另见子页。<br>
       <a href="#appendix-sources">查看来源与重绘说明 →</a>
     </div>
   </aside>
@@ -3520,6 +3523,13 @@ body.nav-open {
             <div>
               <span class="callout-label">数据集子页</span>
               <p>训练与评测数据集作为独立子页：按类型、类别和数据集逐层展开，包含 HF 修订、处理链与采用关系。<a class="text-button" href="speculative-dataset-catalog.html">打开数据集目录</a></p>
+            </div>
+          </div>
+          <div class="callout blue compact">
+            <div class="callout-icon">N</div>
+            <div>
+              <span class="callout-label">DeepSpec-NPU 子页</span>
+              <p>在线特征提取、DeepSeek-V4.1 DSpark 结构差异、EP 专家并行与训推对齐作为独立子页：保留实现细节与 7 张工程示意图，不挤占主页面主线。<a class="text-button" href="speculative-deepspec-npu.html">打开工程适配子页</a></p>
             </div>
           </div>
         </section>
@@ -4322,6 +4332,14 @@ body.nav-open {
                   Mooncake 方案由此诞生：<code>HiddenStatesTransfer + HiddenStatesBackend</code>。</p>
                 </div>
               </div>
+
+              <div class="callout blue compact">
+                <div class="callout-icon">N</div>
+                <div>
+                  <span class="callout-label">DeepSpec-NPU 落地实现</span>
+                  <p>vLLM-Ascend 的隐藏状态缓存布局、store-only Mooncake 连接器、控制面 / 数据面分离与预取背压，见子页 <a class="text-button" href="speculative-deepspec-npu.html#report-online">02 · 在线特征提取</a>。</p>
+                </div>
+              </div>
             </section>
 
             <section class="section" id="part2-offline">
@@ -4508,6 +4526,14 @@ body.nav-open {
                 <div>
                   <span class="callout-label">一个中间形态 · Hybrid</span>
                   <p>工程上也存在“第一个 epoch 在线生成、后续复用缓存”的 Hybrid 变体：兼顾首次生成与后续复用，但需要明确 cache 失效规则，且首轮仍占用 target 资源。</p>
+                </div>
+              </div>
+
+              <div class="callout blue compact">
+                <div class="callout-icon">N</div>
+                <div>
+                  <span class="callout-label">DeepSpec-NPU 量化算例</span>
+                  <p>按 DSv4.1-Flash 四层特征、每有效 token 40 KiB 估算，全量缓存约 54.2 TiB；在线与离线的机时、带宽和内存对比见子页 <a class="text-button" href="speculative-deepspec-npu.html#report-cost">01 · 离线缓存的量级</a>。</p>
                 </div>
               </div>
             </section>
@@ -5162,6 +5188,14 @@ body.nav-open {
                   <p>先用同一输入比较 target 与 draft 的 hidden states / logits，再检查 tokenizer 与 chat template 的首个差异位置，再核对采样 / 温度配置，最后查权重转换、kernel、batch、TP / EP 与通信归约。把问题归因给“模型不行”之前，先确认训练与推理计算的是同一个模型、同一套输入。</p>
                 </div>
               </div>
+
+              <div class="callout blue compact">
+                <div class="callout-icon">N</div>
+                <div>
+                  <span class="callout-label">DeepSpec-NPU 对齐案例</span>
+                  <p>DSv4.1 的真实调用链比对、<code>forward-parity</code> 记录方式和权重转换双门禁，见子页 <a class="text-button" href="speculative-deepspec-npu.html#report-parity">05 · 训推对齐与权重转换</a>。</p>
+                </div>
+              </div>
             </section>
 
             <section class="section" id="part4-validation">
@@ -5644,7 +5678,7 @@ body.nav-open {
       <footer class="footer">
         <p><strong>投机草稿模型训练 · 全栈知识库</strong><br>
           以《投机推理全栈视角》为主脉络，补充训练角色、数据生命周期、接受率口径与评测验证的细节。</p>
-        <p>本页为自包含 HTML：样式、脚本、MathJax 与 6 张 SVG 示意图均内联，无外部字体 / CDN 依赖。训练与评测数据集、算法调研另见同目录独立子页。公式由 LaTeX 经 MathJax 渲染；示意图中的口径与版本说明见附录。</p>
+        <p>本页为自包含 HTML：样式、脚本、MathJax 与 6 张 SVG 示意图均内联，无外部字体 / CDN 依赖。训练与评测数据集、算法调研、DeepSpec-NPU 工程适配另见同目录独立子页。公式由 LaTeX 经 MathJax 渲染；示意图中的口径与版本说明见附录。</p>
       </footer>
     </div>
   </div>
