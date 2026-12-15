@@ -5,7 +5,9 @@
 1. 哪些研究领域/子领域已经有正式 Survey 或 Paper；
 2. 某篇论文是否已经完成 canonical 分析，应当复用、链接或增量更新，而不是重新生成一份。
 
-> 快照日期：2026-12-14。当前共登记 10 个正式 paper domain、115 篇 canonical Paper。
+> 快照日期：2026-12-15。当前共登记 11 个正式 paper domain、116 篇 canonical Paper。
+>
+> 2026-12-15 新增 `02_model_systems/loop_transformers` 领域与 Floodgates Paper；作者/机构按 PDF 首页核验，六标签与代码/检查点证据见该 Paper。
 >
 > 作者机构元数据：`90/90` 已按论文 PDF 标题页、机构编号和角色脚注核验（2026-09-18）。其中 80 篇为个人作者署名，记录首位列名作者、明确共同一作、明确通讯作者/联系人与去重机构；10 篇为机构署名，仅记录署名机构。未披露字段保持“无法核验”，不按邮箱域名或外部履历推断。
 >
@@ -41,6 +43,7 @@
 | `02_model_systems/diffusion` | 1 | language diffusion 与 AR/diffusion/self-speculative 统一 | [Language diffusion serving](../02_model_systems/diffusion/surveys/language-diffusion-serving.md) | 单篇锚点，可继续扩展 |
 | `02_model_systems/embodied_ai` | 13 | VLA、导航、操作策略、world model、3D/4D perception、数据合成 | [Embodied AI evolution](../02_model_systems/embodied_ai/surveys/embodied-ai-evolution-infra.md) | 核心谱系已覆盖 |
 | `02_model_systems/llm_foundations` | 13 | frontier LLM 架构、规模、Infra、looped reasoning 与 linear-attention system adoption | [2026 H1 model scale](../02_model_systems/llm_foundations/surveys/2026h1-model-scale.md) · [Linear Attention Transformer evolution](../02_model_systems/llm_foundations/surveys/linear-attention-transformer-evolution.md) | 新增 Looped Transformer 推理/潜在思维 canonical Paper；Linear Transformer、RetNet、Mamba、Mamba-2/SSD、GLA、DeltaNet、Gated DeltaNet、Kimi Linear、Mamba-3、Gated DeltaNet-2 已完成独立验收；Kimi K3 复用；taxonomy 独立计入 benchmark lane |
+| `02_model_systems/loop_transformers` | 1 | 循环 Transformer 的浅循环多 token 读出、all-depth training、deep prefix cache、self-speculative 解码与 serving | [Loop Transformers](../02_model_systems/loop_transformers/README.md) | 新建领域；Floodgates 首篇 Paper 已落盘；跨域关系由 Topic 维护，不并入 speculative_decoding |
 | `02_model_systems/multimodal_generation` | 22 | image/video/audio diffusion、AR/flow、MoT、world model、VAE、cache、稀疏 attention、serving | [Diffusion evolution](../02_model_systems/multimodal_generation/surveys/diffusion-evolution.md) | 新增 MAGI-2 Preview 的 114B/6B Multi-Head LatentMoE 与训练系统解读 |
 | `02_model_systems/multimodal_understanding` | 3 | 多模态统一嵌入、检索、离散视觉表征、视觉推理效率与思维链压缩 | [Paper Index](../02_model_systems/multimodal_understanding/evidence/paper-index.md) | DME、MCPO 与 dNaViT 已建立 canonical Paper、正式资产及双向索引 |
 | `02_model_systems/speculative_decoding` | 20 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 PaPaSpec，覆盖逐层条件化与跨轮并行 |
@@ -145,6 +148,12 @@
 | Mamba-3: Improved Sequence Modeling using State Space Principles（arXiv:2603.15569） | 深度精读；accepted-with-limitations；selective SSM | [mamba-3](../02_model_systems/llm_foundations/papers/mamba-3.md) |
 | Gated DeltaNet-2（arXiv:2605.22791） | 深度精读；accepted-with-limitations；channel-wise erase/write | [gated-deltanet-2](../02_model_systems/llm_foundations/papers/gated-deltanet-2.md) |
 | Reasoning with Latent Thoughts: On the Power of Looped Transformers（arXiv:2502.17416v1） | 深度精读；accepted-with-limitations；ICLR 2025；OpenReview 403、无官方代码 | [reasoning-with-latent-thoughts](../02_model_systems/llm_foundations/papers/reasoning-with-latent-thoughts.md) |
+
+### Loop transformers（1）
+
+| Paper | 状态 | Canonical |
+|---|---|---|
+| Looped Models are Fast Multi-Token Predictors（Floodgates；arXiv:2611.33896v1） | 深度精读；官方代码与七个检查点已核验，未独立重跑 GPU | [floodgates](../02_model_systems/loop_transformers/papers/floodgates.md) |
 
 ### Multimodal generation（22）
 
