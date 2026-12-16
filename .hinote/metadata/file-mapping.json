@@ -1,7 +1,10 @@
 {
   "version": "2.0",
   "mapping": {
-    "02_model_systems/loop_transformers/papers/floodgates.md": "02_model_systems_loop_transformers_papers_floodgates.md.json"
+    "02_model_systems/loop_transformers/papers/floodgates.md": "02_model_systems_loop_transformers_papers_floodgates.md.json",
+    "02_model_systems/speculative_decoding/topics/投机草稿模型技术栈与思考.md": "02_model_systems_speculative_decoding_topics_投机草稿模型技术栈与思考.md.json",
+    "02_model_systems/speculative_decoding/surveys/foundations-and-trends.md": "02_model_systems_speculative_decoding_surveys_foundations-and-trends.md.json",
+    "02_model_systems/speculative_decoding/surveys/evolution.md": "02_model_systems_speculative_decoding_surveys_evolution.md.json"
   },
-  "lastUpdated": 1797339424768
+  "lastUpdated": 1797407613842
 }

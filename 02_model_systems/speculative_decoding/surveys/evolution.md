@@ -202,14 +202,14 @@ SparseSpec 从系统角度回答长 CoT 的问题。reasoning model 输出很长
 
 截至 2026-07-02，step-level 方向已经从单纯的 “small draft + target verify” 分化成三类：语义 step 接受、SRM-LRM 协同推理、以及 router/controller 调度。它们的共同点是：**不再试图保证逐 token 等价，而是以最终答案质量、延迟和成本的 Pareto 折中为目标**。
 
-| 工作 | 时间 | 核心做法 | 适合放在哪条线 |
-|---|---:|---|---|
-| [SpecReason](https://arxiv.org/abs/2504.07891) | 2025-04 | 轻量模型先执行中间 reasoning steps，base/LRM 负责评估和必要纠正；论文明确利用 thinking tokens 的语义灵活性，并把它与 token-level speculative decoding 区分开。 | step-level semantic speculation 的代表 |
-| [Speculative Thinking](https://arxiv.org/abs/2504.12329) | 2025-04，2026-06 修订 | training-free 框架，让大模型在推理层面指导小模型；在 `wait`、反思、结构分隔等位置介入，减少无效回溯并提高小模型推理质量。 | SRM-LRM collaborative reasoning |
-| [Arbitrage](https://arxiv.org/abs/2512.05033) | 2025-12 | 面向 step-level semantic verification 的拒绝浪费问题，训练轻量 router 判断 target 是否可能产生“显著更好”的 step，而不是固定阈值接受/拒绝。 | advantage-aware router |
-| [ConfSpec](https://arxiv.org/abs/2602.18447) | 2026-01 | confidence-gated cascaded verification：小模型高置信时直接接受，低置信样本升级到 target；目标是匹配 target accuracy 的同时减少 target 调用。 | confidence-gated verifier/controller |
-| [SemanticSpec](https://arxiv.org/abs/2602.03708) | 2026-02 | 不验证 token，而验证 semantic sequences；用 target 内部 hidden states probing 估计某种语义序列概率，报告在 DeepSeekR1-32B 和 QwQ-32B 上超过 token-level baseline。 | semantic-aware speculative decoding |
-| [TrigReason](https://arxiv.org/abs/2604.14847) | 2026-04 | 系统刻画 SRM 的三类风险：路径偏离、认知过载、恢复能力不足；只在战略规划、过度自信、循环等 trigger 上调用 LRM。 | trigger-based SRM-LRM collaboration |
+| 工作                                                       |                 时间 | 核心做法                                                                                                                                 | 适合放在哪条线                              |
+| -------------------------------------------------------- | -----------------: | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| [SpecReason](https://arxiv.org/abs/2504.07891)           |            2025-04 | 轻量模型先执行中间 reasoning steps，base/LRM 负责评估和必要纠正；论文明确利用 thinking tokens 的语义灵活性，并把它与 token-level speculative decoding 区分开。                | step-level semantic speculation 的代表  |
+| [Speculative Thinking](https://arxiv.org/abs/2504.12329) | 2025-04，2026-06 修订 | training-free 框架，让大模型在推理层面指导小模型；在 `wait`、反思、结构分隔等位置介入，减少无效回溯并提高小模型推理质量。                                                              | SRM-LRM collaborative reasoning      |
+| [Arbitrage](https://arxiv.org/abs/2512.05033)            |            2025-12 | 面向 step-level semantic verification 的拒绝浪费问题，训练轻量 router 判断 target 是否可能产生“显著更好”的 step，而不是固定阈值接受/拒绝。                                   | advantage-aware router               |
+| [ConfSpec](https://arxiv.org/abs/2602.18447)             |            2026-01 | confidence-gated cascaded verification：小模型高置信时直接接受，低置信样本升级到 target；目标是匹配 target accuracy 的同时减少 target 调用。                            | confidence-gated verifier/controller |
+| [SemanticSpec](https://arxiv.org/abs/2602.03708)         |            2026-02 | 不验证 token，而验证 semantic sequences；用 target 内部 hidden states probing 估计某种语义序列概率，报告在 DeepSeekR1-32B 和 QwQ-32B 上超过 token-level baseline。 | semantic-aware speculative decoding  |
+| [TrigReason](https://arxiv.org/abs/2604.14847)           |            2026-04 | 系统刻画 SRM 的三类风险：路径偏离、认知过载、恢复能力不足；只在战略规划、过度自信、循环等 trigger 上调用 LRM。                                                                     | trigger-based SRM-LRM collaboration  |
 
 这些工作很有工程价值，但它们也把 step-level 路线的理论边界暴露得更清楚：自然语言 step 不是一个稳定、可精确定义的随机变量。target 一次性判断“这个 step 可以接受”，并不等价于 “target 自由生成时会选择同一条推理轨迹”，更不等价于保持 target model 的输出分布。
 

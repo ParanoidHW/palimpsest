@@ -851,6 +851,34 @@ PHASE 04
 - 只看平均接受长度，不测端到端成本；窗口越拉越长，收益反而变差。
 - 把数据量当唯一变量，忽略数据域与 regen 温度的独立影响。
 
+4.6
+
+### 演进方向：0day、RL 协训与 Speculative Actions
+
+前面四部分默认 target 已相对稳定、训练与推理链路已经打通。把视角放到模型发布、RL 后训练和 agent 执行，投机还有三条值得继续推进的方向；这里只列机会、关键约束与先验证的问题，不把它们写成已验证结论。
+
+#### 0day 模型的投机草稿模型训练支持
+
+新 target 刚发布时，regen 数据、特征缓存和草稿 checkpoint 都尚未就绪。可以把“target 发布 → 小规模 regen / 特征采样 → 草稿 warmup → convert → 验收”做成标准冷启动路径，并研究少量样本、在线特征、其他来源轨迹能否降低成本。
+
+**先验证：** 少量数据能换到多少接受长度；regen、特征与训练各占多少 target 机时；新旧 target 版本怎样隔离。见 [4.3 的开放问题](speculative-drafter-training-kb.md#part4-regen)。
+
+#### RL + 投机协训
+
+RL 后训练中 target policy 持续更新，固定 drafter 会逐渐失配。可探索把 drafter 更新放进 rollout loop：在线蒸馏、从当前 policy 刷新或构造 drafter；target 仍作为 verifier，draft loss 通常要与 target backbone 隔离，不能以主模型质量为代价。
+
+**先验证：** 同 GPU-hours 下，在线协训是否优于 RL 结束后的最终 target 离线蒸馏；hidden-state 跨版本 replay、版本一致性与最终主模型质量。见 [RL drafter 协训 Topic](../topics/rl-drafter-cotraining.md)。
+
+#### Speculative Actions
+
+把 draft–verify 从 token 级移到动作 / 工具调用级：快速模型预测后续动作，在环境中并行执行，预测匹配后再提交。早期论文在游戏、电商与网页搜索等环境报告最高 55% 的下一动作预测准确率、最高 20% 的延迟下降。
+
+**先验证：** 下一动作预测准确率、并行分支的回滚与执行开销、权限与外部副作用；动作级合同不能直接沿用 token-level 的 lossless 结论。见 [Speculative Actions](https://arxiv.org/abs/2510.04371) 与 [1.3 动作级](speculative-drafter-training-kb.md#part1-algorithm)。
+
+! 三条方向的共同前提
+
+它们都不是 token-level lossless 的免费扩展：0day 要先算清 target 资源账本；RL 协训要把 policy 版本、hidden-state 漂移和主模型质量一起验收；Speculative Actions 要把环境状态、回滚、权限和外部副作用写进动作级合同。
+
 回到术语与公式，或回看来源 [附录 · 术语表 / 公式速查 / 来源 →](speculative-drafter-training-kb.md#appendix-glossary)
 
 A
@@ -887,6 +915,9 @@ A.1
 | **PD 分离** | Prefill 与 Decode 分离部署；hidden states 传输复用了其 KVCache transfer 思路。 |
 | **TPOT** | Time Per Output Token；低并发下投机主要降低等效 TPOT，影响不限于单设备算力峰值。 |
 | **KVCacheTransfer** | PD 分离场景中搬运 KV cache 的类；在 producer 中被复用，但承载的是 hidden states。 |
+| **0day** | 新 target 模型刚发布、regen 数据、特征缓存和草稿模型尚未准备好的冷启动阶段；0day 支持的目标是尽快产出可用 drafter。 |
+| **RL 协训** | target 做 RL 后训练期间，用当前 policy 的 rollout 或表示同步更新、蒸馏或刷新 drafter；不等于把 draft loss 反向传给 target。 |
+| **Speculative Actions** | 动作级投机：预测后续动作或工具调用并并行执行，预测匹配后提交；需要单独定义环境状态、回滚、权限与副作用合同。 |
 
 A.2
 
@@ -917,6 +948,8 @@ A.3
 - [surveys/foundations-and-trends.md](../surveys/foundations-and-trends.md)lossless 合同、采样接受 / 纠正规则与简化成本模型。
 - [topics/speculative-drafter-stack.md](../topics/speculative-drafter-stack.md)训推一致性的分层检查与实验决策思路。
 - [topics/投机草稿模型技术栈与思考.md](../topics/投机草稿模型技术栈与思考.md)训练 / 评测框架的盘点；Part 3 公共评测名称（SpeedBench / AgentX）与数据口径的补充。
+- [topics/rl-drafter-cotraining.md](../topics/rl-drafter-cotraining.md)4.6 RL 协训的三种组织方式、hidden-state 漂移与稳定化检查。
+- [Speculative Actions（arXiv:2510.04371）](https://arxiv.org/abs/2510.04371)4.6 动作级投机的方向参考；不等同于本页 token-level 的训练闭环。
 
 #### 图注重绘
 

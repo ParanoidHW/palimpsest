@@ -2,7 +2,7 @@
 
 [领域入口](../README.md) · [交互目录](speculative-dataset-catalog.html)
 
-**阅读规则：**训练集与评测集分别列出。数据量优先采用 HF 当前修订的 split 或文件计数；公开材料没有给出的总量、长度、生成模型或 harness 字段统一标为 待补/需核验 ，不把推断写成数据卡事实。各卡片展开后列出 HF 仓库及 2026-11-10 读取的修订 SHA；仓库版本与论文实验版本须分别核对。
+**阅读规则：**训练集与评测集分别列出。数据量优先采用 HF 当前修订的 split 或文件计数；公开材料没有给出的总量、长度、生成模型或 harness 字段统一标为 待补/需核验 ，不把推断写成数据卡事实。各卡片展开后列出 HF 仓库、对应读取日期与修订 SHA；仓库版本与论文实验版本须分别核对。
 
 ## 训练数据集（18）
 
@@ -790,7 +790,7 @@ HF 卡标注约 395,000 条 · query / response / type 字段
 
 评测集应在同一 target、drafter、推理框架和采样协议下运行，重点观察 accepted length 是否转化为端到端收益。MMLU、MMLU-Pro、MATH-500、GPQA-Diamond 和 LongBench v2 以答案准确率衡量能力；HumanEval、HumanEval+ 和 LiveCodeBench 以执行测试的通过率衡量代码能力。对照普通解码与投机解码时，应同时记录能力分数、接受长度、目标模型调用次数和端到端时延；单独的答案分数不能说明加速效果。
 
-SPEED-Bench 的数量和任务结构来自其 Hugging Face 数据卡（通过 `hf-mirror.com` 读取）；“当前公开配置合计”按 HF API 中六个配置相加，不能替代对具体实验 split 的记录。AgentX 的规模、轨迹字段、重放图构造和 warmup 规则来自其 Methodology 页面；原始 provider 模型未公开，且 AgentX 不评价合成 token 的答案质量。
+SPEED-Bench 的数量和任务结构来自其 Hugging Face 数据卡（通过 `hf-mirror.com` 读取）；SPEED-Bench 当前 HF API 为七个配置（含 v1.1 的 throughput_100k）；“当前公开配置合计”按 HF API 配置相加，不能替代对具体实验 split 的记录。AgentX 的规模、轨迹字段、重放图构造和 warmup 规则来自其 Methodology 页面；原始 provider 模型未公开，且 AgentX 不评价合成 token 的答案质量。AgentX 本身不测接受率/长度：它用 SPEED-Bench coding 类别的 golden acceptance length 固定引擎，再比较 serving / 硬件吞吐；要测接受率或接受长度，应使用 SPEED-Bench 的真实语义输入。
 
 ### 数学推理
 
@@ -1556,20 +1556,21 @@ HF 有 CNN/DailyMail 数据；论文所用配置与切分尚未确认。
 
 投机解码的多领域质量、不同输入长度和吞吐评测。
 
-定性集 880 条 · 当前 HF API 列出 1K–32K 输入长度桶
+定性集 880 条 · 当前 HF API 列出 1K–100K 输入长度桶 · AgentX 只使用 qualitative/coding
 
 **获取地址**
 
-[Hugging Face 数据集页](https://huggingface.co/datasets/nvidia/SPEED-Bench)[镜像数据集页](https://hf-mirror.com/datasets/nvidia/SPEED-Bench)[NVIDIA 测量框架](https://github.com/NVIDIA/Model-Optimizer/tree/main/examples/specdec_bench)[论文与 Appendix A](https://arxiv.org/abs/2604.09557)
+[Hugging Face 数据集页](https://huggingface.co/datasets/nvidia/SPEED-Bench)[镜像数据集页](https://hf-mirror.com/datasets/nvidia/SPEED-Bench)[AIPerf 测量框架](https://github.com/ai-dynamo/aiperf)[论文与 Appendix A](https://arxiv.org/abs/2604.09557)
 
 **特点**
 
-- **定性 split：**880 条；11 类，每类 80 条。
-- **吞吐 split：**1K、2K、8K、16K、32K；每个长度 1,536 条。
+- **定性 split：**880 条；11 个语义类别，每类 80 条。
+- **吞吐 split：**1K、2K、8K、16K、32K 各 1,536 条；v1.1 新增 100K 桶 384 条（low / mixed / high entropy 各 128 条）；每个长度桶都按三个 entropy 类别组织数据。
 - **定性集输入长度：**论文 Appendix A 的宏平均 ISL 为 406 tokens（SpecBench 为 169）；SPEED-Bench 各类别均值/中位数见论文 Table 3。
 - **与 SpecBench 的差异：**SPEED-Bench 定性集 880 条 vs 480 条；平均每类 80 条 vs 多数类别 10 条；167 个多轮 prompt、最多 5 轮 vs 80 个多轮 prompt、最多 2 轮；支持子类别、难度、长 ISL 和大 batch 固定长度吞吐评测。
-- **合计：**按 2026-11-10 HF API 可见的六个配置相加为 8,560 条（880 + 5 × 1,536）。
-- 1K–32K 表示当前 HF API 可见的输入长度桶，不等于输出长度范围；实验必须记录实际启用的 split。
+- **v1.1 更新：**新增 100K 吞吐桶；在 16K、32K、100K 的 low-entropy 类别加入 InfiniteBench code-debugging 任务；并修正 RepoBench、HLE、OPUS-100 等采样问题。
+- **合计：**按 2026-12-16 HF API 的七个配置相加为 **8,944** 条（880 + 5 × 1,536 + 384）。HF 数据卡“Dataset Quantification”另写 throughput 1,538 条，与配置计数不一致；以配置明细为准。
+- 1K–100K 表示当前 HF API 可见的输入长度桶，不等于输出长度范围；实验必须记录实际启用的 split。
 
 **生成来源**
 
@@ -1586,39 +1587,48 @@ HF 有 CNN/DailyMail 数据；论文所用配置与切分尚未确认。
 
 **Harness / 处理链**
 
-- 配套统一测量框架，并接入生产级推理引擎。
-- 统一测量接受率和端到端吞吐。
+- **测量框架：**原 NVIDIA Model-Optimizer 的 `specdec_bench` 在 2026-12-09 已标记 deprecated；SPEED-Bench 当前使用 [AIPerf](https://github.com/ai-dynamo/aiperf) 测量。
+- AIPerf 接入生产级推理引擎，统一测量接受率和端到端吞吐。
 - 固定输入长度、并发/批大小、采样参数、精度、硬件、padding/graph 设置。
 - 记录 draft、verify、数据传输和总时延。
 - 论文 Appendix H 用吞吐 split 的真实语义输入测量 step latency，再结合不同熵域的 AL 估算域特定 speedup；随机 token 可能造成 MoE expert imbalance，不能替代真实语义输入。
 
+**与 AgentX 的关系**
+
+- **AgentX 只使用 Qualitative split 的 coding 类别**的 golden acceptance length（mean AL），不采用 qualitative 的其他 10 个类别，也不采用 throughput 的 1K / 2K / 8K / 16K / 32K / 100K 长度桶。
+- AgentX 的 golden 配置按 model、speculator、draft length 和 thinking mode 索引；它不使用全部 SPEED-Bench 子集，也不把各域 AL 求平均。
+- 选择 coding 的原因是 AgentX 的请求量主要来自 agentic coding；用其他 domain 或吞吐长度桶校准会偏离其负载。AgentX 的 full / 256K 是自身的 trace context cap，不是 SPEED-Bench 的长度桶。
+- 测接受率/长度应直接使用 SPEED-Bench 的真实语义输入；AgentX 只用 coding 的 AL 固定 engine，再比较同模型、同接受长度假设下的 serving / 硬件吞吐。
+- 当前 HF 卡没有名为 quantitative 的独立 config；math / STEM 等数值类位于 qualitative 的其他 category 中，AgentX 同样不采用。
+- [AgentX Methodology](https://inferencex.semianalysis.com/infx/agentx/methodology)
+
 **HF 修订与核验**
 
-[nvidia/SPEED-Bench · SHA fa4e669](https://huggingface.co/datasets/nvidia/SPEED-Bench/tree/fa4e669)；2026-11-10 读取 HF API。该仓库存在不等于论文采用了相同修订或切分。
+[nvidia/SPEED-Bench · SHA 9a5e0b3](https://huggingface.co/datasets/nvidia/SPEED-Bench/tree/9a5e0b3efca111030a2c0fbaa05180d33f06d0d4)；2026-12-16 经 hf-mirror API 核对。v1.1（2026-09-17 发布，card lastModified 2026-12-09）含 7 个配置；许可为 NVIDIA Evaluation Dataset License（other）。
 
 **采用关系**
 
-用于评估投机解码质量、接受长度和吞吐；与具体草稿模型配方分开记录。
+用于评估投机解码质量、接受长度和吞吐；AgentX 只采用 Qualitative split 的 coding 类别作为 golden acceptance length，再比较 serving / 硬件吞吐。与具体草稿模型配方分开记录。
 
 ### 智能体负载
 
 #### AgentX
 
-回放真实 Agent 会话的请求时序、前缀复用和并发分支。
+固定接受长度下回放真实 Agent 会话的请求时序、前缀复用和并发分支，比较 serving / 硬件吞吐。
 
-v1.0：393 个 session · 135,282 个 request
+v1.0：393 sessions · 方法页：135,282 requests · 接受长度固定自 SPEED-Bench Qualitative·coding
 
 **获取地址**
 
-[AgentX 页面](https://inferencex.semianalysis.com/agentx)[Methodology](https://inferencex.semianalysis.com/agentx/methodology)[v1.0 全量数据](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126)[v1.0 256K 数据](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126-256k)[AgentX harness](https://github.com/SemiAnalysisAI/agentx-harness)
+[AgentX 页面](https://inferencex.semianalysis.com/infx/agentx)[Methodology](https://inferencex.semianalysis.com/infx/agentx/methodology)[Quickstart](https://inferencex.semianalysis.com/infx/agentx/quickstart)[v1.0 全量数据](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126)[v1.0 256K 数据](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126-256k)[AgentX harness](https://github.com/SemiAnalysisAI/agentx-harness)
 
 **特点**
 
-- **v1.0：**393 个 session，135,282 个 request；2026-06-21 构建。
-- **256K 变体：**过滤超过 256K 输入 token 的请求后保留 68,266 个 request。
+- **v1.0：**393 个 session；2026-06-21 构建。full 版本覆盖最长约 1M 上下文，256K 变体保留 68,266 个 request。
+- **请求计数：**InferenceX 方法页写 135,282 个 request；HF 数据卡报告 98,827 个 total_model_requests（56,798 main turns + 42,029 subagent inner requests）。两者口径不同，引用时需注明来源。
 - **长度：**全量数据中位输入 142,016 token、中位输出 444 token；256K 变体中位输入 88,768 token、中位输出 376 token。
 - **Agent 分支：**175 个 session 含 subagent，共 1,697 个 group；group 中位持续时间 2.27 分钟，p95 为 18.5 分钟。
-- 入选 session 至少 20 个 request，使用 Claude Code 2.1.139 或更新版本，最多 10 个并发 subagent；重建输入超过 990K token 的 request 会被移除。
+- **入选规则：**至少 20 个 request；Claude Code 2.1.139 或更新；最多 10 个并发 subagent；重建输入超过 990K token 的 request 会被移除。HF 数据卡限定 trace v7，排除图像行、classifier calls 和 dynamic-workflow bug session。
 
 **生成来源**
 
@@ -1626,27 +1636,38 @@ v1.0：393 个 session · 135,282 个 request
 - 公开数据不含原始 prompt、源代码、工具参数或工具结果。
 - 每个 session 的输入被表示为 64-token block 的链式 hash；相同 block ID 表示前缀复用。
 - AIPerf 将 hash block 替换为确定性的 coding / tool-use 合成 token，保留长度和前缀结构。
+- 这些合成请求不是由 SPEED-Bench 生成；SPEED-Bench 只提供接受长度参考，AgentX 的合成 token 不用于评估回答质量。
 
 **生成模型**
 
 - 原始客户端为 Claude Code；methodology 未公开 provider 侧的具体基础模型。
-- AgentX 不用合成内容评估回答质量；合成 token 的接受长度来自 SPEED-Bench coding 类别的实测 golden acceptance length。
-- 评测时通过 forced-acceptance 控制固定不同模型、推测方法、draft 长度和 thinking mode 的接受长度。
+- AgentX 用确定性合成 token 替代原始内容；合成内容不用于回答质量评估，也不代表 provider 模型输出。
+
+**投机评测口径**
+
+- **AgentX 不测接受率/长度：**合成 token 的 draft acceptance 与自然模型输出不一致，不能用来测真实接受率或接受长度。
+- **接受长度来源：**只取 SPEED-Bench **Qualitative split 的 coding 类别**的 golden acceptance length（mean AL），按 model / speculative method / draft length / thinking mode 组合索引；不采用其他 qualitative 类别（包括 math / STEM 等数值类），也不采用 throughput 的 1K–100K 长度桶。
+- **为什么只用 coding：**AgentX 的 token 量主要来自 agentic coding；用 roleplay、math、STEM 等其他类别或吞吐长度桶校准会偏离其负载。
+- **固定与比较：**serving engine 通过 forced-acceptance 控制固定该次实验使用的接受长度；AgentX 比较的是同模型、同接受长度假设下不同 serving / 硬件的端到端吞吐、TTFT 和交互性。
+- **不要混淆长度：**AgentX 的 full / 256K 是它自己的 trace context cap；SPEED-Bench 的 1K–100K 是 throughput split，不是 AgentX 的上下文变体。
+- **结论：**测接受率/接受长度用 SPEED-Bench 的真实语义输入；测固定接受长度后的 Agent 负载吞吐用 AgentX。
 
 **Harness / 处理链**
 
 - AgentX 将 trace 转成 AIPerf 可消费的 WEKA replay DAG：主 Agent 是线性链，subagent 是分支链，在依赖点 join。
-- 闭环回放：依赖完成后客户端提交下一条可执行 request；并发数是活跃 client 数，不等同于固定 HTTP batch。
+- 闭环回放：依赖完成后客户端提交下一条可执行 request；并发数是活跃 client 数，不等同于固定 HTTP batch。一个 client 可 fan out 多个 subagent，服务端 in-flight request 可高于 client 并发。
+- 更快的配置在同一小时内会推进更多 session 请求，低并发下具体请求 mix 可能略有不同；结果应同时报告吞吐、TTFT 和交互性。
 - 固定 seed 在 session 时长 25%–75% 区间选起点；使用 `max_tokens=1` primer 和每条 replay lane 额外 10 个 warmup request，之后只统计 1 小时窗口。
-- 结果应同时报告吞吐、TTFT 和交互性；单一延迟值不足以描述 AgentX 运行。
+- DRAM offload 规则：无标准化 DRAM 配置的服务器上限 3TB；GB200 / GB300 NVL72 与 TPUv7 使用实际安装容量，每个配置只能访问与 GPU 配额成比例的主机内存。
+- Quickstart 使用 `agentx-harness==1.0.14` 与 `agentx profile`；数据集加载名为 `semianalysis_cc_traces_weka_062126`。
 
 **HF 修订与核验**
 
-HF 有公开轨迹仓库；页面中的会话统计来自项目方法说明，未由 HF API 复核。
+[full · SHA 23f152f6](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126/tree/23f152f6f0f9399a85901b89a6458def0ef16729)；[256k · SHA 8fecd2fc](https://huggingface.co/datasets/semianalysisai/cc-traces-weka-062126-256k/tree/8fecd2fc56694469f758f0afbbb6335ad3043740)；2026-12-16 经 hf-mirror API 核对。Apache-2.0，JSONL（traces.jsonl）。HF 数据卡统计 full 98,827 / 256k 68,266 total_model_requests。
 
 **采用关系**
 
-用于 Agent 请求时序、前缀复用和并发回放评测；不是能力分数数据集。
+用于固定模型与固定 SPEED-Bench 接受长度下的 Agent 回放 serving / 硬件吞吐比较；不是接受率/长度测量集，也不是能力分数数据集。
 
 ### 长上下文
 
