@@ -47,4 +47,4 @@ $$
 
 vLLM 与 SGLang 的长度字段都按验证轮数归一。判断部署收益还要在相同负载下比较端到端吞吐与延迟。源码依据见 [vLLM acceptance metrics](https://github.com/vllm-project/vllm/blob/2986b5cb092cb0f1a1fafcb1f031b2a59b1d7448/docs/features/speculative_decoding/acceptance_metrics.md)、[metrics.py](https://github.com/vllm-project/vllm/blob/2986b5cb092cb0f1a1fafcb1f031b2a59b1d7448/vllm/v1/spec_decode/metrics.py)、[SGLang spec_decoding_metrics.py](https://github.com/sgl-project/sglang/blob/9667988e9cc9a99292d92855cec271c454431d4d/python/sglang/srt/speculative/spec_decoding_metrics.py)、[EvalScope Perf summary](https://github.com/modelscope/evalscope/blob/e3fd1f42628c2a865458bb8cd0567d2fd34713da/evalscope/perf/utils/report/summary.py) 和 [per-request data](https://github.com/modelscope/evalscope/blob/e3fd1f42628c2a865458bb8cd0567d2fd34713da/evalscope/perf/utils/report/perf_data.py)。
 
-返回 [投机训练全景第 3 节](speculative-drafter-stack.html#part3) · [领域入口](../README.md)
+返回 [投机训练全景第 3 节](speculative-drafter-training-kb.md#part3) · [领域入口](../README.md)

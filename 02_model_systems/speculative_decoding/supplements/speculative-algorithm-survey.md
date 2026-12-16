@@ -54,101 +54,19 @@ DFlash 让一次 forward 的 block proposal 可行；后续 DSpark、D²SD、Jet
 
 按失效模式聚合；DFlash、DDTree 等作为基线或前史锚点。每个工作链接到对应卡片，便于从问题回看做法。
 
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>问题 / 失效模式</th>
-<th>具体表现</th>
-<th>代表工作 / 关键改动</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>块内因果缺失 / 后缀衰减</strong></td>
-<td>并行 block 中多个位置共享同一 anchor 或原始上下文，left-to-right 依赖弱；长块后缀接受率下降，DFlash 上可观察到 repetition trap。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-dflash">DFlash（block diffusion 基线）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-dspark">DSpark（轻量顺序头）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-d-loop">D-Loop（prefix reveal + 后缀重生成）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-dels-spec">DeLS-Spec（短上下文 local head）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-jetspec">JetSpec（depth causal mask）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>单链覆盖不足 / 树形验证范围</strong></td>
-<td>一条 block 遇到首个 mismatch 后整段后缀作废；单链在固定预算下覆盖不足，需要树或多分支扩大可验证路径。</td>
-<td><ul>
-<li>DDTree（DFlash 边际上构树，扩展验证范围）</li>
-<li><a href="speculative-algorithm-survey.html#paper-d2sd">D²SD（confidence 选拒绝边界 + 共享前缀分支）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-jetspec">JetSpec（因果头 + 高预算树）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>树路径条件不一致</strong></td>
-<td>per-position marginal 可以拼出候选，但分支没有按各自祖先条件化；高预算下树路径可能不自洽。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-jetspec">JetSpec（causal-parallel head / rank-1 主干）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>早期候选选择错误</strong></td>
-<td>正确 token 可能已在候选池中，但并行或局部选择在早期选错，后续正确后缀被丢弃。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-drelay">DRelay（global reader + causal selector）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>目标特征 / 架构条件不足</strong></td>
-<td>draft 读取 target hidden states 时，稠密投影可能混合特征坐标；不同 target 架构有各自的条件接口；被拒绝后缀的特征未被保留。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-dflash">DFlash（target feature KV injection）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-dneo">DNeo（MoFA + rejected-suffix memory）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-hyperdflash">HyperDFlash（HC-aware 接口）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>长上下文缓存 / 位置选择</strong></td>
-<td>草稿器自建全上下文 KV 或只看最近窗口；target 已选的位置与缓存未被复用。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-dfly2">DFly2（共享 target sparse cache/index）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>验证预算固定 / 提交与专家成本</strong></td>
-<td>每轮固定长度或频率的验证；first-mismatch 二元提交丢掉已算后缀；MoE target 的验证成本受专家并集与 offload 影响。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-dspark">DSpark（confidence / STS）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-dloop">DLoop（多 stage 后少验证）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-libraspec">LibraSpec（边际收益动态长度）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-asd">ASD（局部 regret 近似提交）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-acceptmoe">AcceptMoE（commitment-weighted 专家集合）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>draft / verify 串行等待</strong></td>
-<td>EAGLE drafter 仍逐 token forward；验证期间下一轮准备要等待；目标各层 hidden state 要全部到齐才能开始。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-p-eagle">P-EAGLE（一次并行 MTP）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-dpara">DPara（验证期间预计算接受边界）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-papaspec">PaPaSpec（逐层读取 target 状态）</a></li>
-</ul></td>
-</tr>
-<tr>
-<td><strong>训练与部署系统瓶颈</strong></td>
-<td>hidden-state 训练被 target 资源绑定或需要离线缓存；workload 异构或部署瓶颈漂移时，固定策略失效。</td>
-<td><ul>
-<li><a href="speculative-algorithm-survey.html#paper-torchspec">TorchSpec（解耦 hidden-state 生产/训练）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-angelspec">AngelSpec（workload 路由 + D-cut）</a></li>
-<li><a href="speculative-algorithm-survey.html#paper-specpilot">SpecPilot（成本模型 + engine search）</a></li>
-</ul></td>
-</tr>
-</tbody>
-</table>
+
+| 问题 / 失效模式 | 具体表现 | 代表工作 / 关键改动 |
+| --- | --- | --- |
+| 块内因果缺失 / 后缀衰减 | 并行 block 中多个位置共享同一 anchor 或原始上下文，left-to-right 依赖弱；长块后缀接受率下降，DFlash 上可观察到 repetition trap。 | DFlash（block diffusion 基线） DSpark（轻量顺序头） D-Loop（prefix reveal + 后缀重生成） DeLS-Spec（短上下文 local head） JetSpec（depth causal mask） |
+| 单链覆盖不足 / 树形验证范围 | 一条 block 遇到首个 mismatch 后整段后缀作废；单链在固定预算下覆盖不足，需要树或多分支扩大可验证路径。 | DDTree（DFlash 边际上构树，扩展验证范围） D²SD（confidence 选拒绝边界 + 共享前缀分支） JetSpec（因果头 + 高预算树） |
+| 树路径条件不一致 | per-position marginal 可以拼出候选，但分支没有按各自祖先条件化；高预算下树路径可能不自洽。 | JetSpec（causal-parallel head / rank-1 主干） |
+| 早期候选选择错误 | 正确 token 可能已在候选池中，但并行或局部选择在早期选错，后续正确后缀被丢弃。 | DRelay（global reader + causal selector） |
+| 目标特征 / 架构条件不足 | draft 读取 target hidden states 时，稠密投影可能混合特征坐标；不同 target 架构有各自的条件接口；被拒绝后缀的特征未被保留。 | DFlash（target feature KV injection） DNeo（MoFA + rejected-suffix memory） HyperDFlash（HC-aware 接口） |
+| 长上下文缓存 / 位置选择 | 草稿器自建全上下文 KV 或只看最近窗口；target 已选的位置与缓存未被复用。 | DFly2（共享 target sparse cache/index） |
+| 验证预算固定 / 提交与专家成本 | 每轮固定长度或频率的验证；first-mismatch 二元提交丢掉已算后缀；MoE target 的验证成本受专家并集与 offload 影响。 | DSpark（confidence / STS） DLoop（多 stage 后少验证） LibraSpec（边际收益动态长度） ASD（局部 regret 近似提交） AcceptMoE（commitment-weighted 专家集合） |
+| draft / verify 串行等待 | EAGLE drafter 仍逐 token forward；验证期间下一轮准备要等待；目标各层 hidden state 要全部到齐才能开始。 | P-EAGLE（一次并行 MTP） DPara（验证期间预计算接受边界） PaPaSpec（逐层读取 target 状态） |
+| 训练与部署系统瓶颈 | hidden-state 训练被 target 资源绑定或需要离线缓存；workload 异构或部署瓶颈漂移时，固定策略失效。 | TorchSpec（解耦 hidden-state 生产/训练） AngelSpec（workload 路由 + D-cut） SpecPilot（成本模型 + engine search） |
+
 
 i
 
