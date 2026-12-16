@@ -16,7 +16,7 @@ Speculative Decoding · Algorithm Survey
 
 5 个前史锚点
 
-整理日期 2026-12-15 · 覆盖路径：papers/ 下 20 篇 canonical papers
+整理日期 2026-12-16 · 覆盖路径：papers/ 下 20 篇 canonical papers
 
 Survey Overview
 
@@ -283,6 +283,51 @@ A
 可比性分级
 
 **A 级：**同论文、同表、同目标模型、同 benchmark、同解码模式/预算/后端、同指标。**B 级：**同论文同目标同 benchmark，但预算、温度、后端或训练条件不同。**C 级：**跨论文同目标同 benchmark，但条件不同。**D 级：**单边结果、只相对 AR、理论或代码证据。本页首批集中展示 A 级；C 级仅作条件索引，不合并数值。
+
+#### 评测条件矩阵
+
+按主指标拆成三张表；同一数字的框架、硬件、并发和长度先在这里对齐，再回到 A 级卡片看逐任务数值。HTML 卡片内保留同一组字段。
+
+##### 条件矩阵 1 · 只报告接受长度
+
+这些卡片的数字只有接受长度，不能直接换算成端到端 speedup；它们与框架吞吐尤其不能互换。
+
+| 对照 | 框架 / 运行时 | 硬件 | 并发 / batch | 输入 / 输出长度 | 采样 / 精度 / 执行 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [DSpark 主表：Qwen3-8B 九项 accepted length](speculative-algorithm-survey.html#compare-dspark-qwen3-8b) | 论文离线评测栈（表注只写 same framework/data，未点名） | 主表未报告 | 主表未报告；延迟实验使用 batch 128 | 主表未报告；延迟实验为 context 512–4096 均值 | 采样：T=1.0；chain-based；block 7；confidence scheduler 关闭；精度：主表未报告；执行：离线评测；未报告 CUDA Graph / 内核细节 | 本卡只报接受长度，没有端到端 speedup。 |
+| [DFly2：稀疏长上下文目标](speculative-algorithm-survey.html#compare-dfly2-sparse) | H20 部署；笔记未写具体 serving 引擎，代码入口在 AngelSpec | H20；短文本 1P1D，长上下文 8P1D | 主表未写；部署吞吐 c1–c128（短）/ c1–c32（长） | 上下文 32K / 64K / 128K；最多生成 2K | 采样：greedy；Hy4 sampling T=0.9，其余 T=1；精度：未报告；执行：整部署吞吐；prefill / decode 实例分离 | 本卡只列接受长度；H20 部署吞吐另表。 |
+
+DSpark 与 DFly2 的接受长度不能与任何框架 serving 吞吐互换。
+
+##### 条件矩阵 2 · 单请求 / 固定 batch 的端到端速度
+
+这些速度来自 HF Transformers 或作者自研 GPU 栈；并发和长度记录不统一，不能跨框架直接排名。
+
+| 对照 | 框架 / 运行时 | 硬件 | 并发 / batch | 输入 / 输出长度 | 采样 / 精度 / 执行 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [DFlash 主表：Qwen3-8B 多任务平均](speculative-algorithm-survey.html#compare-dflash-qwen3-8b) | Hugging Face Transformers（主表）；SGLang / vLLM 另表 | H200 / B200（主表单卡） | 主表并发参数未写；SGLang 服务表另测 c1–c32 | 2048 max new tokens；prompt 长度未写 | 采样：T=0；DFlash b16；EAGLE-3 tree16 / tree60；精度：BF16（主表）；执行：Transformers；主表非 SGLang / vLLM | 4.86× 是 Transformers 主表结果，不是 SGLang serving。 |
+| [D²SD 主表：Qwen3-8B 八任务平均](speculative-algorithm-survey.html#compare-d2sd-qwen3-8b) | 作者实现：PyTorch + FlashAttention-2 + FlashInfer + CUDA Graphs | H200 | batch 1 | 未报告 | 采样：T=0 / T=1；γ=16；K=4；精度：BF16；执行：FlashInfer cascade；预热 CUDA Graphs | 自研评测栈；当前代码 batch-size 只支持 1。 |
+| [JetSpec 高预算树：Qwen3-8B 七任务](speculative-algorithm-survey.html#compare-jetspec-qwen3-8b) | 自研 Triton 内核；另有 vLLM 分支 | 8×H100 或 B200（离线主表） | 主表未写；服务表 batch 1 / 16 | 未报告 | 采样：T=0；tree budget 256；greedy；精度：BF16（checkpoint）；执行：自研树验证 / 解码内核；vLLM 分支另表 | 主表与 vLLM 分支不是同一实验。 |
+| [DNeo 主表：Qwen3-4B 六项任务](speculative-algorithm-survey.html#compare-dneo-qwen3-4b) | 主表未点名；吞吐表用 SGLang / Transformers | H100 | 主表 batch 1；另表 SGLang batch 64、Transformers batch 32 | 未报告 | 采样：T=1；block b=16；精度：未报告；执行：主表与 SGLang / Transformers 吞吐表分开 | 主表 speedup 与 Table 3 并发吞吐不是同一组实验。 |
+| [DPara 主表：Qwen3-8B / Qwen3-14B](speculative-algorithm-survey.html#compare-dpara-qwen3-14b) | 作者实现（未点名 serving 框架） | 8×H800（主表） | 主表 batch 1；附录 batch 16 | 未报告；训练数据长度 4096 | 采样：greedy；draft length 7；附录 T=1；精度：未报告；执行：双 GPU / 单 GPU CUDA stream 两种模式 | batch 1–16；没有通用 serving 框架结论。 |
+| [DeLS-Spec 主表：Qwen3-4B / 8B](speculative-algorithm-survey.html#compare-dels-qwen3) | Hugging Face Transformers | L20（单卡） | 未报告多 batch / 并发；实验为单卡 | 2048 max new tokens | 采样：T=0 与 T=1；greedy 路径；精度：未报告；执行：CUDA Graphs；greedy 路径融合 Triton | 没有多卡 / 高并发 serving 结果。 |
+
+DFlash 卡片中的 4.86× 属于 Transformers 主表；其他工作也各有温度、预算、树宽和硬件差异。
+
+##### 条件矩阵 3 · 推理框架 / 服务吞吐
+
+ASD、AcceptMoE 是本页 A 级主卡；DFlash、DNeo、DFly2、DSpark 为另表补充，不能与主卡合并，也不是同一负载下的统一服务吞吐榜。
+
+| 对照 | 框架 / 运行时 | 硬件 | 并发 / batch | 输入 / 输出长度 | 采样 / 精度 / 执行 | 备注 |
+| --- | --- | --- | --- | --- | --- | --- |
+| [ASD：Qwen3-14B + DSpark-14B](speculative-algorithm-survey.html#compare-asd-qwen3-14b) | vLLM 0.11.0 | L20（单卡主结果）；接受率另测 8×H20 | 单卡、低 batch；参考 adapter 期望 batch 1；无并发 sweep | 未报告 | 采样：greedy；固定配置 (B,g,M)=(8,0.25,2)；精度：主表未报告；8×H20 接受率实验使用 FP4 目标模型；执行：vLLM verifier-side adapter；参考适配器非融合内核 | TPS 是固定工作量测试，不是高并发生产 serving；ASD 非 lossless。 |
+| [AcceptMoE：MoE target 的验证与专家预算](speculative-algorithm-survey.html#compare-acceptmoe-moe) | SGLang 0.5.12.post1 | RTX PRO 6000 Blackwell（全驻留）/ RTX 5090（offload） | batch 1（单请求） | 固定输出 256 tokens；输入长度未报告 | 采样：EAGLE-3 tree；标准 SD 基线；精度：未报告统一设置；论文讨论 BF16 与 packed MXFP4 的影响；执行：全驻留开 CUDA Graph；offload 关闭 CUDA Graph / 调度重叠 | 单卡 batch 1；不是严格 lossless。 |
+| [DFlash（Qwen3-8B，另表 serving）](speculative-algorithm-survey.html#compare-dflash-qwen3-8b) | SGLang（B200 + FA4 + Spec-v2） | B200（单卡） | c1–c32 | 未在笔记中给出；主表为 2048 max new tokens | 采样：T=0；Math500 服务测试；精度：BF16；执行：FA4 + Spec-v2 overlap；另有 vLLM Table 12 | 主卡 4.86× 是 Transformers；本行不可与主卡合并。 |
+| [DNeo（Qwen3-4B，另表 serving）](speculative-algorithm-survey.html#compare-dneo-qwen3-4b) | SGLang / Transformers | H100 | SGLang batch 64；Transformers batch 32 | 未报告 | 采样：T=1；b=16；精度：未报告；执行：两套后端；论文 Table 3 | 主卡是 batch 1；两后端差异很大。 |
+| [DFly2（DS-V4.1 等，另表部署）](speculative-algorithm-survey.html#compare-dfly2-sparse) | H20 部署（笔记未写具体引擎） | H20；1P1D / 8P1D | 短文本 c1–c128；长上下文 c1–c32 | 上下文 32K / 64K / 128K；最多生成 2K | 采样：greedy；Hy4 sampling T=0.9；精度：未报告；执行：整部署吞吐；prefill / decode 分离 | Figure 7 是吞吐–每用户 decode speed frontier，不是主卡接受长度。 |
+| [DSpark（Qwen3 等，社区 / 生产，补充）](speculative-algorithm-survey.html#compare-dspark-qwen3-8b) | 私有生产栈；社区 vLLM / vLLM-Ascend / SGLang | 多平台；B300 / Ascend NPU 等，未统一 | SGLang 有 BS1 到高并发对照；vLLM-Ascend 未统一给出 | 未统一；不能与 Table 1 的接受长度设置等同 | 采样：未统一；精度：未报告统一精度；执行：FullGraph / compact-SPS / ZOS；非单因子 | Confidence 调度仅在 SGLang 正式落地且默认未开；不能当作 Table 1 的 speedup。 |
+
+补充行不是 A 级对比卡的主表；DSpark 的生产栈不公开，社区结果也不是同一实验。
 
 #### A 级对照总览
 
