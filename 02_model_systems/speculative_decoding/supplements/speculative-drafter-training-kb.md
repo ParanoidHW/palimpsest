@@ -853,9 +853,9 @@ PHASE 04
 
 4.6
 
-### 演进方向：0day、RL 协训与 Speculative Actions
+### 演进方向：0day、RL 协训、在线自举与 Speculative Actions
 
-前面四部分默认 target 已相对稳定、训练与推理链路已经打通。把视角放到模型发布、RL 后训练和 agent 执行，投机还有三条值得继续推进的方向；这里只列机会、关键约束与先验证的问题，不把它们写成已验证结论。
+前面四部分默认 target 已相对稳定、训练与推理链路已经打通。把视角放到模型发布、RL 后训练、在线服务自举和 agent 执行，投机还有四条值得继续推进的方向；这里只列机会、关键约束与先验证的问题，不把它们写成已验证结论。
 
 #### 0day 模型的投机草稿模型训练支持
 
@@ -875,9 +875,32 @@ RL 后训练中 target policy 持续更新，固定 drafter 会逐渐失配。�
 
 **先验证：** 下一动作预测准确率、并行分支的回滚与执行开销、权限与外部副作用；动作级合同不能直接沿用 token-level 的 lossless 结论。见 [Speculative Actions](https://arxiv.org/abs/2510.04371) 与 [1.3 动作级](speculative-drafter-training-kb.md#part1-algorithm)。
 
-! 三条方向的共同前提
+#### 在线部署自举：真实流量训练与热更新
 
-它们都不是 token-level lossless 的免费扩展：0day 要先算清 target 资源账本；RL 协训要把 policy 版本、hidden-state 漂移和主模型质量一起验收；Speculative Actions 要把环境状态、回滚、权限和外部副作用写进动作级合同。
+在线服务期间从真实请求抽样，捕获 target 特征 / 监督，训练草稿模型；验收后把新草稿权重热更新回 serving，形成“流量 → 特征 → 训练 → 验收 → 热更新 → 更多流量”的 bootstrap 回路。目标是跟上线上的请求分布，而不是把训练任务塞进请求关键路径。可以复用 serving 的请求入口、tokenizer / chat template、target forward hook、权重转换和监控；但训练与特征捕获必须走独立资源池与异步消费者。OnlineSpec 已用 target verification feedback 研究在线 draft 更新，但生产 serving 内的资源隔离、热更新与 SLA 仍是系统级开放问题。
+
+**先验证：** 按请求采样与数据治理、特征捕获的显存 / 带宽开销、训练与 target KV 的资源隔离、热更新 / 回滚、p99 SLA。见下方折叠的在线接入差异与 DeepSpec-NPU 的在线特征链路。
+
+<details id="online-bootstrap-details">
+<summary>例：DFlash/DSpark 与 DFly2 的在线接入差异</summary>
+
+| 维度 | DFlash / DSpark | DFly2 |
+|---|---|---|
+| 草稿需要的 target 侧状态 | 指定中间层 target hidden states；draft 还要维护自己的 KV。DeepSpec-NPU 的 DSv4.1 四层合计约 40 KiB/token。 | target 的 sparse KV 与 top-k index；draft 直接读 target KV 作为 context，不另建长上下文 draft KV。 |
+| 与 serving 基建的关系 | DeepSpec 在线特征链路当前用类似 KV-cache 的 block 容器和 Mooncake 传 hidden states；hidden states 不是 KV cache，在 serving 中共用块池会争 target KV 的容量、带宽和调度。 | 更贴近 serving 的 KV 复用，额外 draft KV 与 hidden-state 搬运更少；但依赖稀疏 target 的 DSA 结构和索引布局，稠密 target 不适用。 |
+| 在线训练判断 | 通用性更广；可复用 serving 的 target forward hook，但需要独立的 feature pool、异步捕获 / 导出和按请求采样 / 背压。不能把 hidden 直接塞进 KV 池后再宣称与 serving 兼容。 | 从额外 KV 与 serving cache 复用的角度看更容易兼容；但训练时需冻结 target indexer 重算 top-k，仍需 target KV / index、标签、版本和资源隔离。仅复用 target KV 不能解决在线训练与 SLA。 |
+
+按 40 KiB/token 估算，单个 1M 上下文全量 hidden states 即约 40 GiB，尚未计入 target KV cache 与 draft KV；在线捕获只能按请求采样、异步落盘 / 传输，并设置硬配额。
+
+**已有先例：** [OnlineSpec（When Drafts Evolve）](../../ICML/2026/papers/onlinespec.md) 已把 target verification feedback 变成在线 draft 更新（Online-LR、Opt-Hydra、Ens-EAGLE / EAGLE-3；并以 OSD 等为对照），用 dynamic regret → accepted length → acceleration 的理论链解释速度收益；代码已开源。它证明了“验证反馈可以持续更新 draft”，但这篇是 ICLR 2026 Lifelong Agent workshop 论文（不是 ICML 2026 录用），实验是 streaming evaluation，训练与推理仍由 pipeline 脚本串联，未覆盖真实 serving 并发 / p95 SLA、硬件与显存预算或热更新。它也不涉及 DFlash / DSpark 的 target 中间层 hidden-state 捕获；在线 serving 的基建、资源隔离和热更新仍是开放问题。
+
+**相关证据：** [角色分工](投机模型训练角色分工.md)（hidden-state / KVCacheTransfer 冲突）、[TorchSpec](../papers/torchspec.md)（producer-consumer 与 hidden-state 流）、[DFly2](../papers/dfly2.md)（target KV 共享与稀疏目标限制）、[DeepSpec-NPU 在线特征](speculative-deepspec-npu.html#report-online)、[OnlineSpec](../../ICML/2026/papers/onlinespec.md)（在线 feedback 更新先例；仍非生产 serving）。
+
+</details>
+
+! 四条方向的共同前提
+
+它们都不是 token-level lossless 的免费扩展：0day 要先算清 target 资源账本；RL 协训要把 policy 版本、hidden-state 漂移和主模型质量一起验收；在线自举要把状态、资源和版本边界写进服务契约——hidden states 与 KV cache 分池，训练 / 捕获与请求隔离，target / draft 可灰度、可回滚；Speculative Actions 要把环境状态、回滚、权限和外部副作用写进动作级合同。
 
 回到术语与公式，或回看来源 [附录 · 术语表 / 公式速查 / 来源 →](speculative-drafter-training-kb.md#appendix-glossary)
 
@@ -917,6 +940,7 @@ A.1
 | **KVCacheTransfer** | PD 分离场景中搬运 KV cache 的类；在 producer 中被复用，但承载的是 hidden states。 |
 | **0day** | 新 target 模型刚发布、regen 数据、特征缓存和草稿模型尚未准备好的冷启动阶段；0day 支持的目标是尽快产出可用 drafter。 |
 | **RL 协训** | target 做 RL 后训练期间，用当前 policy 的 rollout 或表示同步更新、蒸馏或刷新 drafter；不等于把 draft loss 反向传给 target。 |
+| **在线自举** | 在 serving 运行期间从真实流量 / 请求捕获 target 特征或 KV，训练 / 刷新 drafter 并热更新权重，形成持续迭代；关键是状态、资源和版本边界，不等于把训练放进请求关键路径。 |
 | **Speculative Actions** | 动作级投机：预测后续动作或工具调用并并行执行，预测匹配后提交；需要单独定义环境状态、回滚、权限与副作用合同。 |
 
 A.2
@@ -938,7 +962,7 @@ A.3
 - [投机推理全栈视角.md](投机推理全栈视角.md)主脉络：Part 1–4 的结构、核心问题与结论。
 - [投机技术沙盘.md](投机技术沙盘.md)图 1-2 的来源；业务 / 算法 / 工程 / 软件栈四层结构。
 - [投机推理处理流程.md](投机推理处理流程.md)图 1-1 的来源；常规 decode 与 draft-verify 时间线。
-- [投机模型训练角色分工.md](投机模型训练角色分工.md)图 2-1 / 2-2 的来源；离线与在线特征提取方案的角色分工。
+- [投机模型训练角色分工.md](投机模型训练角色分工.md)图 2-1 / 2-2 的来源；离线与在线特征提取方案的角色分工、热更新限制，以及 hidden states 复用 KVCacheTransfer 容器的冲突。
 - [speculative-acceptance-metrics.md](speculative-acceptance-metrics.md)Part 3 指标、结构计数、vLLM / SGLang / EvalScope 字段口径。
 
 #### 补充参考
@@ -949,6 +973,10 @@ A.3
 - [topics/speculative-drafter-stack.md](../topics/speculative-drafter-stack.md)训推一致性的分层检查与实验决策思路。
 - [topics/投机草稿模型技术栈与思考.md](../topics/投机草稿模型技术栈与思考.md)训练 / 评测框架的盘点；Part 3 公共评测名称（SpeedBench / AgentX）与数据口径的补充。
 - [topics/rl-drafter-cotraining.md](../topics/rl-drafter-cotraining.md)4.6 RL 协训的三种组织方式、hidden-state 漂移与稳定化检查。
+- [papers/torchspec.md](../papers/torchspec.md)4.6 在线自举的系统账本：target / drafter producer-consumer、hidden-state 流与 train with decode。
+- [papers/dfly2.md](../papers/dfly2.md)4.6 DFly2 的 target sparse KV 共享；训练重算 indexer 与稀疏目标限制。
+- [surveys/evolution.md](../surveys/evolution.md)4.6 在线自举的研究背景：OSD / OnlineSPEC 等 query 分布适应与 reject feedback。
+- [ICML/2026/papers/onlinespec.md](../../ICML/2026/papers/onlinespec.md)4.6 在线自举的先例：target verification feedback → online draft 更新；ICLR 2026 workshop，未覆盖生产 serving 的 SLA 与热更新。
 - [Speculative Actions（arXiv:2510.04371）](https://arxiv.org/abs/2510.04371)4.6 动作级投机的方向参考；不等同于本页 token-level 的训练闭环。
 
 #### 图注重绘
