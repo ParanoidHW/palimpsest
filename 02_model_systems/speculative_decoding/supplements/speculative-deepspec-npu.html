@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>DeepSpec-NPU 工程适配 · 投机草稿模型训练</title>
+  <title>DeepSpec-NPU 工程适配 · 投机草稿模型训推一体</title>
   <meta name="description" content="DeepSpec-NPU 的独立工程子页：在线特征提取、Mooncake 特征传输、DeepSeek-V4.1 DSpark 结构差异、EP 专家并行、训推对齐与权重转换。">
   <style>
 /* =========================================================
-   投机草稿模型训练 · 全栈知识库
+   投机草稿模型训推一体 · 全栈知识库
    Self-contained visual system
    ========================================================= */
 
@@ -672,6 +672,10 @@ hr {
   font-weight: 820;
   line-height: 1.03;
   letter-spacing: -0.038em;
+}
+
+.hero h1 .hero-title-part {
+  display: inline-block;
 }
 
 .hero h1 .hero-h1-sub {
@@ -1477,6 +1481,91 @@ hr {
   height: 28px;
   border-radius: 9px;
   font-size: 12px;
+}
+
+/* ---------- Direction folds ---------- */
+
+.direction-fold {
+  margin-top: 16px;
+  border: 1px solid rgba(21, 32, 30, 0.10);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 253, 248, 0.72);
+}
+
+.direction-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 17px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.5;
+  list-style: none;
+  cursor: pointer;
+}
+
+.direction-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.direction-fold > summary::after {
+  flex: none;
+  color: var(--part);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  content: "＋";
+}
+
+.direction-fold[open] > summary::after {
+  content: "－";
+}
+
+.direction-fold[open] > summary {
+  border-bottom: 1px solid rgba(21, 32, 30, 0.08);
+}
+
+.direction-fold-body {
+  padding: 0 17px 17px;
+}
+
+.direction-fold-body > .table-wrap {
+  margin: 12px 0 0;
+}
+
+.direction-fold-body > p:first-of-type {
+  margin-top: 12px;
+}
+
+.card .direction-fold {
+  margin-top: 14px;
+  background: rgba(255, 253, 248, 0.55);
+}
+
+.card .direction-fold > summary {
+  padding: 10px 12px;
+  font-size: 12px;
+}
+
+.card .direction-fold-body {
+  padding: 0 12px 12px;
+}
+
+.card .direction-fold .table-wrap {
+  margin: 12px 0 0;
+  border-radius: 12px;
+}
+
+.card .direction-fold table {
+  min-width: 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.card .direction-fold th,
+.card .direction-fold td {
+  padding: 8px 9px;
 }
 
 /* ---------- Tables ---------- */
@@ -3006,6 +3095,10 @@ body.nav-open {
     grid-template-columns: 1fr;
   }
 
+  .card .direction-fold table {
+    min-width: 420px;
+  }
+
   .pipeline {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
@@ -3241,121 +3334,36 @@ body.nav-open {
   }
 }
 
-.catalog-shell {
-  width: 100%;
-  max-width: 1460px;
-  margin: 0 auto;
-  padding: 0 clamp(16px, 2.4vw, 32px) 72px;
+/* Subpage shell: reuse the main knowledge base's dark sidebar and reading chrome. */
+
+.subpage-body .shell {
+  padding-top: 0;
 }
 
-.catalog-bar {
-  position: sticky;
-  top: 0;
-  z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px 28px;
-  flex-wrap: wrap;
-  min-height: 66px;
-  padding: 11px 0;
-  border-bottom: 1px solid rgba(21, 32, 30, 0.08);
-  background: rgba(248, 246, 239, 0.92);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+.subpage-body .part {
+  margin-top: 22px;
 }
 
-.catalog-brand {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.catalog-brand-kicker {
-  color: var(--teal-deep);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  line-height: 1.5;
-}
-
-.catalog-brand-title {
-  color: var(--ink);
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.catalog-nav {
-  display: flex;
-  align-items: center;
-  gap: 8px 18px;
-  flex-wrap: wrap;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.catalog-nav a {
-  color: var(--muted);
-  text-decoration: none;
-}
-
-.catalog-nav a:hover {
-  color: var(--teal-deep);
-  text-decoration: underline;
-}
-
-.catalog-nav a[aria-current="page"] {
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.catalog-nav .catalog-back {
-  display: inline-flex;
-  align-items: center;
-  min-height: 32px;
-  padding: 5px 13px;
-  border: 1px solid rgba(21, 32, 30, 0.12);
-  border-radius: 999px;
-  background: rgba(255, 253, 248, 0.78);
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.catalog-nav .catalog-back:hover {
-  border-color: rgba(15, 118, 110, 0.28);
-  background: #ffffff;
-  color: var(--teal-deep);
-  text-decoration: none;
-}
-
-.catalog-shell .ds-page {
+.subpage-body .footer {
   margin-top: 24px;
 }
 
-.catalog-shell .footer {
-  margin-top: 6px;
+.subpage-body .report-toc {
+  display: none;
 }
 
-@media (max-width: 760px) {
-  .catalog-bar {
-    position: static;
-    align-items: flex-start;
-    padding: 14px 0 12px;
-  }
+.subpage-body .ds-page {
+  margin-top: 22px;
+}
 
-  .catalog-nav {
-    width: 100%;
-    gap: 7px 14px;
-  }
+.subpage-body .catalog-shell,
+.subpage-body .catalog-bar {
+  display: none;
+}
 
-  .catalog-brand-title {
-    font-size: 16px;
+@media (max-width: 1000px) {
+  .subpage-body .main {
+    margin-left: 0;
   }
 }
 
@@ -3525,25 +3533,84 @@ body.nav-open {
 
   </style>
 </head>
-<body class="report-body">
+<body class="subpage-body report-body">
   <a class="skip-link" href="#top">跳到正文</a>
+  <div class="read-progress" aria-hidden="true"><i id="readProgressFill"></i></div>
 
-  <div class="catalog-shell">
-    <header class="catalog-bar">
-      <a class="catalog-brand" href="speculative-drafter-training-kb.html" aria-label="回到主知识库">
-        <span class="catalog-brand-kicker">SPECULATIVE DECODING</span>
-        <span class="catalog-brand-title">投机草稿模型训练</span>
+  <aside class="sidebar" id="sidebar" aria-label="DeepSpec-NPU 目录">
+    <div class="sidebar-top">
+      <a class="brand" href="#top" aria-label="回到 DeepSpec-NPU 顶部">
+        <p class="brand-kicker">SPECULATIVE DECODING</p>
+        <p class="brand-title">投机草稿模型训推一体<br>全栈知识库</p>
+        <p class="brand-sub">DeepSpec-NPU · 工程适配</p>
       </a>
-      <nav class="catalog-nav" aria-label="子页面导航">
-        <a href="speculative-dataset-catalog.html">数据集目录</a>
-        <a href="speculative-algorithm-survey.html">算法调研</a>
-        <a href="speculative-deepspec-npu.html" aria-current="page">DeepSpec-NPU</a>
-        <a class="catalog-back" href="speculative-drafter-training-kb.html">← 返回主知识库</a>
-      </nav>
-    </header>
+      <button class="sidebar-close" id="sidebarClose" type="button" aria-label="关闭目录">×</button>
+    </div>
 
-    <main id="top">
-            <section class="part" id="report-view" data-tone="blue" data-crumb="DeepSpec-NPU · 工程适配" aria-labelledby="report-title">
+    <div class="sidebar-progress">
+      <div class="sidebar-progress-head">
+        <span>阅读进度</span>
+        <strong id="sidebarProgressText">0%</strong>
+      </div>
+      <div class="sidebar-progress-track"><i id="sidebarProgressFill"></i></div>
+    </div>
+
+    <nav class="toc" aria-label="DeepSpec-NPU 目录">
+      <div class="toc-group" data-tone="blue">
+        <div class="toc-kicker"><span class="dot"></span>本页</div>
+        <a class="toc-link" href="#report-view" data-crumb="DeepSpec-NPU · 工程适配"><span class="toc-num">00</span><span>工程适配</span></a>
+        <a class="toc-link" href="#report-cost" data-crumb="DeepSpec-NPU · 01 离线缓存量级"><span class="toc-num">01</span><span>离线缓存量级</span></a>
+        <a class="toc-link" href="#report-online" data-crumb="DeepSpec-NPU · 02 在线特征提取"><span class="toc-num">02</span><span>在线特征提取</span></a>
+        <a class="toc-link" href="#report-dspark" data-crumb="DeepSpec-NPU · 03 DSv4.1 结构差异"><span class="toc-num">03</span><span>DSv4.1 结构差异</span></a>
+        <a class="toc-link" href="#report-ep" data-crumb="DeepSpec-NPU · 04 EP 专家并行"><span class="toc-num">04</span><span>EP 专家并行</span></a>
+        <a class="toc-link" href="#report-parity" data-crumb="DeepSpec-NPU · 05 训推对齐与权重转换"><span class="toc-num">05</span><span>训推对齐与权重转换</span></a>
+      </div>
+
+      <div class="toc-group" data-tone="slate">
+        <div class="toc-kicker"><span class="dot"></span>子页面</div>
+        <a class="toc-link toc-external" href="speculative-dataset-catalog.html" data-crumb="子页面 · 训练与评测数据集">
+          <span class="toc-num">D</span><span>训练与评测数据集</span>
+        </a>
+        <a class="toc-link toc-external" href="speculative-algorithm-survey.html" data-crumb="子页面 · 算法调研">
+          <span class="toc-num">A</span><span>算法调研</span>
+        </a>
+        <a class="toc-link toc-external" href="speculative-inference-optimization.html" data-crumb="子页面 · Target–Draft 推理优化">
+          <span class="toc-num">I</span><span>推理优化</span>
+        </a>
+        <a class="toc-link toc-external" href="speculative-drafter-training-kb.html" data-crumb="主知识库">
+          <span class="toc-num">↩</span><span>返回主知识库</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="sidebar-foot">
+      1217 工程材料 · 在线特征、DSv4.1 DSpark、EP 与训推对齐。<br>
+      <a href="speculative-drafter-training-kb.html">返回全栈知识库 →</a>
+    </div>
+  </aside>
+
+  <div class="nav-overlay" id="navOverlay" hidden></div>
+
+  <div class="main">
+    <div class="shell">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" type="button" aria-label="打开目录" aria-controls="sidebar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+        <div class="topbar-now">
+          <span class="now-label">正在阅读</span>
+          <span class="now-title" id="nowTitle">DeepSpec-NPU · 工程适配</span>
+        </div>
+        <div class="topbar-meta">
+          <span id="topProgressText">0%</span>
+          <a class="top-to-top" href="#top">回到顶部 ↑</a>
+        </div>
+      </header>
+
+      <main id="top">
+              <section class="part" id="report-view" data-tone="blue" data-crumb="DeepSpec-NPU · 工程适配" aria-labelledby="report-title">
         <div class="part-inner">
           <header class="part-head">
             <div class="part-num" aria-hidden="true">N</div>
@@ -3944,15 +4011,230 @@ body.nav-open {
         </div>
       </dialog>
 
-      <footer class="footer">
-        <p><strong>DeepSpec-NPU 工程适配 · 独立子页</strong><br>
-          本页依据 1217 工程材料整理，聚焦在线特征提取与 DeepSeek-V4.1 DSpark 适配；所有图片、样式与交互均内联，无外部依赖。</p>
-        <p>返回 <a href="speculative-drafter-training-kb.html">主知识库</a>，或查看 <a href="speculative-dataset-catalog.html">数据集目录</a>、<a href="speculative-algorithm-survey.html">算法调研</a>。</p>
-      </footer>
-    </main>
+        <footer class="footer">
+          <p><strong>DeepSpec-NPU 工程适配 · 独立子页</strong><br>
+            本页依据 1217 工程材料整理，聚焦在线特征提取与 DeepSeek-V4.1 DSpark 适配；所有图片、样式与交互均内联，无外部依赖。</p>
+          <p>返回 <a href="speculative-drafter-training-kb.html">主知识库</a>，或查看 <a href="speculative-dataset-catalog.html">数据集目录</a>、<a href="speculative-algorithm-survey.html">算法调研</a>、<a href="speculative-inference-optimization.html">推理优化</a>。</p>
+        </footer>
+      </main>
+    </div>
   </div>
 
+  <a class="to-top" id="toTop" href="#top" aria-label="回到顶部">↑</a>
+
   <script>
+(function () {
+  'use strict';
+
+  var body = document.body;
+  var sidebar = document.getElementById('sidebar');
+  var overlay = document.getElementById('navOverlay');
+  var menuBtn = document.getElementById('menuBtn');
+  var closeBtn = document.getElementById('sidebarClose');
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('a.toc-link[href^="#"]'));
+  var nowTitle = document.getElementById('nowTitle');
+  var progressFill = document.getElementById('readProgressFill');
+  var sidebarProgressFill = document.getElementById('sidebarProgressFill');
+  var sidebarProgressText = document.getElementById('sidebarProgressText');
+  var topProgressText = document.getElementById('topProgressText');
+  var toTop = document.getElementById('toTop');
+  var navOpen = false;
+
+  /* ---------- Landmarks & scroll spy ---------- */
+
+  var linkByHref = {};
+  navLinks.forEach(function (link) {
+    linkByHref[link.getAttribute('href')] = link;
+  });
+
+  var landmarks = [];
+  Array.prototype.forEach.call(document.querySelectorAll('main section[id]'), function (el) {
+    var link = null;
+    var crumb = '';
+    if (el.classList.contains('part')) {
+      crumb = el.getAttribute('data-crumb') || '';
+    } else {
+      link = linkByHref['#' + el.id] || null;
+      if (link) {
+        crumb = link.getAttribute('data-crumb') || link.textContent.trim();
+      }
+    }
+    if (crumb) {
+      landmarks.push({ el: el, link: link, crumb: crumb });
+    }
+  });
+
+  var activeLink = null;
+  var activeCrumb = '';
+
+  function setActive(link, crumb) {
+    if (link === activeLink && crumb === activeCrumb) {
+      return;
+    }
+    activeLink = link;
+    activeCrumb = crumb;
+    navLinks.forEach(function (item) {
+      var isActive = item === link;
+      item.classList.toggle('active', isActive);
+      if (isActive) {
+        item.setAttribute('aria-current', 'location');
+      } else {
+        item.removeAttribute('aria-current');
+      }
+    });
+    if (link && window.innerWidth > 1000 && sidebar.contains(link)) {
+      var linkRect = link.getBoundingClientRect();
+      var sidebarRect = sidebar.getBoundingClientRect();
+      var topGuard = sidebarRect.top + 96;
+      var bottomGuard = Math.min(sidebarRect.bottom, window.innerHeight) - 28;
+      if (linkRect.top < topGuard) {
+        sidebar.scrollTop -= topGuard - linkRect.top;
+      } else if (linkRect.bottom > bottomGuard) {
+        sidebar.scrollTop += linkRect.bottom - bottomGuard;
+      }
+    }
+    if (crumb) {
+      nowTitle.textContent = crumb;
+    }
+  }
+
+  function updateActive() {
+    var line = window.scrollY + 150;
+    var current = null;
+    for (var i = 0; i < landmarks.length; i += 1) {
+      var top = landmarks[i].el.getBoundingClientRect().top + window.scrollY;
+      if (top <= line) {
+        current = landmarks[i];
+      } else {
+        break;
+      }
+    }
+    if (!current) {
+      var first = linkByHref['#one-minute'] || navLinks[0];
+      setActive(first, first ? first.getAttribute('data-crumb') : '');
+      return;
+    }
+    setActive(current.link, current.crumb);
+  }
+
+  /* ---------- Reading progress ---------- */
+
+  function updateProgress() {
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    var pct = Math.round(p * 100);
+    if (progressFill) {
+      progressFill.style.width = (p * 100).toFixed(2) + '%';
+    }
+    if (sidebarProgressFill) {
+      sidebarProgressFill.style.width = pct + '%';
+    }
+    if (sidebarProgressText) {
+      sidebarProgressText.textContent = pct + '%';
+    }
+    if (topProgressText) {
+      topProgressText.textContent = pct + '%';
+    }
+    if (toTop) {
+      toTop.classList.toggle('is-visible', window.scrollY > 700);
+    }
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) {
+      return;
+    }
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      updateActive();
+      updateProgress();
+    });
+  }
+
+  /* ---------- Mobile navigation ---------- */
+
+  function openNav() {
+    navOpen = true;
+    sidebar.classList.add('is-open');
+    if (overlay) {
+      overlay.hidden = false;
+    }
+    window.requestAnimationFrame(function () {
+      if (overlay) {
+        overlay.classList.add('is-open');
+      }
+    });
+    menuBtn.setAttribute('aria-expanded', 'true');
+    body.classList.add('nav-open');
+  }
+
+  function closeNav() {
+    if (!navOpen) {
+      return;
+    }
+    navOpen = false;
+    sidebar.classList.remove('is-open');
+    if (overlay) {
+      overlay.classList.remove('is-open');
+    }
+    menuBtn.setAttribute('aria-expanded', 'false');
+    body.classList.remove('nav-open');
+    window.setTimeout(function () {
+      if (!navOpen && overlay) {
+        overlay.hidden = true;
+      }
+    }, 260);
+  }
+
+  if (menuBtn) {
+    menuBtn.addEventListener('click', openNav);
+  }
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeNav);
+  }
+  if (overlay) {
+    overlay.addEventListener('click', closeNav);
+  }
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && navOpen) {
+      closeNav();
+    }
+  });
+
+  navLinks.forEach(function (link) {
+    link.addEventListener('click', function () {
+      if (window.innerWidth <= 1000) {
+        window.setTimeout(closeNav, 40);
+      }
+    });
+  });
+
+  var mobileQuery = window.matchMedia('(max-width: 1000px)');
+  if (mobileQuery.addEventListener) {
+    mobileQuery.addEventListener('change', function (event) {
+      if (!event.matches) {
+        closeNav();
+      }
+    });
+  }
+
+  /* ---------- Boot ---------- */
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  window.addEventListener('hashchange', function () {
+    updateActive();
+    updateProgress();
+  });
+
+  updateActive();
+  updateProgress();
+})();
+
+
 (function () {
   var dialog = document.getElementById('figureZoom');
   var zoomImage = document.getElementById('figureZoomImage');

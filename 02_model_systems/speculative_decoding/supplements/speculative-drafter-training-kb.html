@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>投机草稿模型训练 · 全栈知识库</title>
-  <meta name="description" content="以《投机推理全栈视角》为主脉络，系统整理投机沙盘、草稿模型训练角色、特征提取与传输、接受率评价体系，以及训推一致性、validation 虚高、regen 与数据量四个关键问题，并列出 0day、RL 协训、在线部署自举与 Speculative Actions 四个演进方向；训练与评测数据集、算法调研、DeepSpec-NPU 工程适配另见独立子页。">
+  <title>投机草稿模型训推一体 · 全栈知识库</title>
+  <meta name="description" content="以《投机推理全栈视角》为主脉络，系统整理投机训推沙盘、草稿模型训练与推理角色、特征提取与传输、接受率评价体系，以及训推一致性、validation 虚高、regen 与数据量四个关键问题，并列出 0day、RL 协训、在线部署自举与 Speculative Actions 四个演进方向；训练与评测数据集、算法调研、Target–Draft 推理优化、DeepSpec-NPU 工程适配另见独立子页。">
   <style>
 /* =========================================================
-   投机草稿模型训练 · 全栈知识库
+   投机草稿模型训推一体 · 全栈知识库
    Self-contained visual system
    ========================================================= */
 
@@ -672,6 +672,10 @@ hr {
   font-weight: 820;
   line-height: 1.03;
   letter-spacing: -0.038em;
+}
+
+.hero h1 .hero-title-part {
+  display: inline-block;
 }
 
 .hero h1 .hero-h1-sub {
@@ -3340,8 +3344,8 @@ body.nav-open {
     <div class="sidebar-top">
       <a class="brand" href="#top" aria-label="回到知识库顶部">
         <p class="brand-kicker">SPECULATIVE DECODING</p>
-        <p class="brand-title">投机草稿模型训练<br>全栈知识库</p>
-        <p class="brand-sub">从沙盘到训推闭环 · 2026</p>
+        <p class="brand-title">投机草稿模型训推一体<br>全栈知识库</p>
+        <p class="brand-sub">从沙盘到训推一体 · 2026</p>
       </a>
       <button class="sidebar-close" id="sidebarClose" type="button" aria-label="关闭目录">×</button>
     </div>
@@ -3364,7 +3368,7 @@ body.nav-open {
       </div>
 
       <div class="toc-group" data-tone="teal">
-        <div class="toc-kicker"><span class="dot"></span>Part 01 · 投机沙盘</div>
+        <div class="toc-kicker"><span class="dot"></span>Part 01 · 训推沙盘</div>
         <a class="toc-link" href="#part1-demand" data-crumb="Part 01 · 1.1 顶层诉求"><span class="toc-num">1.1</span><span>顶层诉求</span></a>
         <a class="toc-link" href="#part1-sandbox" data-crumb="Part 01 · 1.2 全景沙盘"><span class="toc-num">1.2</span><span>全景沙盘</span></a>
         <a class="toc-link" href="#part1-algorithm" data-crumb="Part 01 · 1.3 算法谱系"><span class="toc-num">1.3</span><span>算法谱系</span></a>
@@ -3414,6 +3418,9 @@ body.nav-open {
         <a class="toc-link toc-external" href="speculative-algorithm-survey.html" data-crumb="子页面 · 算法调研" aria-label="打开算法调研子页">
           <span class="toc-num">A</span><span>算法调研</span>
         </a>
+        <a class="toc-link toc-external" href="speculative-inference-optimization.html" data-crumb="子页面 · Target–Draft 推理优化" aria-label="打开 Target–Draft 推理优化子页">
+          <span class="toc-num">I</span><span>推理优化</span>
+        </a>
         <a class="toc-link toc-external" href="speculative-deepspec-npu.html" data-crumb="子页面 · DeepSpec-NPU 工程适配" aria-label="打开 DeepSpec-NPU 工程适配子页">
           <span class="toc-num">N</span><span>DeepSpec-NPU</span>
         </a>
@@ -3450,25 +3457,26 @@ body.nav-open {
         <div id="home-view">
       <section class="hero" aria-labelledby="hero-title">
         <div class="hero-inner">
-          <p class="hero-eyebrow">Speculative Decoding · Draft Model Training</p>
+          <p class="hero-eyebrow">Speculative Decoding · Training + Serving</p>
           <h1 id="hero-title">
-            投机草稿模型训练
+            <span class="hero-title-part">投机草稿模型</span><span class="hero-title-part">训推一体</span>
             <span class="hero-h1-sub">全栈知识库</span>
           </h1>
           <p class="hero-sub">
             草稿模型在相同前缀下以更低成本逼近 <strong>target 的条件分布</strong>。
-            训练它，需要打通一条从数据生产、特征运输到训推兑现的闭环。
+            但接受率不是在训练脚本里单独兑现的：它要经过 serving 的 draft-verify、验证预算、batch / KV / 调度与采样协议，才转化为 TPOT 与吞吐。
+            本页把数据、特征、训练、线上验证与反馈放进<strong>同一条训推闭环</strong>。
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#part1">从沙盘开始 ↓</a>
+            <a class="btn btn-primary" href="#part1">从训推沙盘开始 ↓</a>
             <a class="btn btn-ghost" href="#part2">直接看训练体系</a>
-            <a class="btn btn-ghost" href="#part3">查评价口径</a>
+            <a class="btn btn-ghost" href="#part3">看接受率如何兑现</a>
           </div>
           <div class="hero-stats" aria-label="知识库关键数字">
             <div class="hero-stat"><span class="num">5</span><span class="lab">份核心文档</span></div>
-            <div class="hero-stat"><span class="num">3</span><span class="lab">类训练角色</span></div>
+            <div class="hero-stat"><span class="num">3</span><span class="lab">类训推角色</span></div>
             <div class="hero-stat"><span class="num">2</span><span class="lab">条特征路线</span></div>
-            <div class="hero-stat"><span class="num">4</span><span class="lab">个训练硬约束</span></div>
+            <div class="hero-stat"><span class="num">4</span><span class="lab">个训推硬约束</span></div>
           </div>
         </div>
       </section>
@@ -3480,7 +3488,7 @@ body.nav-open {
             <h3 class="section-title">核心要点</h3>
           </div>
           <p class="section-lead">
-            数据、特征、对齐与评价四件事需要同时成立；任一环节断裂，训练收益都难以落地。
+            数据、特征、训推对齐与线上兑现要一起成立；只把训练侧做好，收益不一定能在真实 serving 里兑现。
           </p>
           <div class="grid grid-4 one-minute">
             <article class="card">
@@ -3495,13 +3503,13 @@ body.nav-open {
             </article>
             <article class="card">
               <span class="num">03</span>
-              <h4>对齐才能兑现</h4>
-              <p>前向 modeling、采样与温度、chat template、权重转换四层对齐；缺一层，接受率都可能在部署时塌陷。</p>
+              <h4>训推对齐才能兑现</h4>
+              <p>训练与推理的 modeling、采样 / 温度、chat template、权重格式必须对齐；再叠加 serving 的验证协议、batch / KV 与调度，缺一层，接受率都可能在部署时塌陷。</p>
             </article>
             <article class="card">
               <span class="num">04</span>
               <h4>接受长度只是中间量</h4>
-              <p>接受率、接受长度、是否含 bonus、框架字段、端到端 TPOT 与吞吐必须一起报告。</p>
+              <p>训练侧提高接受率，推理侧决定它如何转化为 TPOT 与吞吐；接受率、接受长度、是否含 bonus、框架字段和端到端结果必须一起报告。</p>
             </article>
           </div>
         </section>
@@ -3509,10 +3517,10 @@ body.nav-open {
         <section class="overview-section" id="mainline">
           <p class="kicker">The Mainline</p>
           <div class="section-head">
-            <h3 class="section-title">一条主线：从 QA 到可部署 ckpt</h3>
+            <h3 class="section-title">一条主线：从 QA 到线上接受长度</h3>
           </div>
           <p class="section-lead">
-            把一次草稿模型训练看成一条“生产—运输—消费”链，更容易看清每类角色的职责，以及每个环节交付的到底是什么。
+            把训练与上线看成一条“生产—运输—训练—验证—反馈”链，更容易看清每类角色的职责，以及训练侧交付物在推理侧如何变成接受长度与 TPOT。
           </p>
           <div class="pipeline" aria-label="训练数据与模型产物的主流程">
             <div class="pipe-node">
@@ -3542,13 +3550,20 @@ body.nav-open {
             </div>
             <div class="pipe-node">
               <span class="pipe-k">Serve</span>
-              <strong>验证与部署</strong>
-              <span class="pipe-sub">draft-verify · 端到端收益</span>
+              <strong>线上兑现</strong>
+              <span class="pipe-sub">draft-verify · TPOT / 吞吐</span>
             </div>
           </div>
           <p class="small" style="margin-top:12px;">实际工程里，特征提取、传输与训练可以重叠；但契约上的先后顺序不变：<strong>没有 response，就没有可提取的 feature。</strong></p>
+          <div class="callout blue compact">
+            <div class="callout-icon">i</div>
+            <div>
+              <span class="callout-label">训推闭环</span>
+              <p>ckpt 不是终点。训练侧只决定 q 与 p 的接近程度；推理侧还要决定 draft / verify 的形态、验证预算、batch / 并发、KV 与显存、调度和采样协议，才能把“重合”变成接受长度、TPOT 与吞吐。线上的拒绝与流量变化又反馈到特征与训练；<strong>接受率是训练与推理的联合输出，不是某个 loss 的固有属性。</strong></p>
+            </div>
+          </div>
           <blockquote class="quote">
-            训练要跑通一条从数据生产、特征运输到训练消费的流水线，loss 只是其中一环。
+            训练要跑通从数据生产、特征运输到训练消费的闭环；接受率则要在推理侧兑现，再把线上反馈带回下一轮。
             <cite>本页主线</cite>
           </blockquote>
         </section>
@@ -3561,9 +3576,9 @@ body.nav-open {
           <ol class="theses">
             <li class="thesis"><strong>草稿模型的目标</strong>：在相同前缀下用更低成本逼近 target 的条件分布。</li>
             <li class="thesis"><strong>特征比 token 更接近训练心脏</strong>：草稿模型学习的是 target 的中间表示与输出分布，文本本身只是载体。</li>
-            <li class="thesis"><strong>训练好 ≠ 部署好</strong>：接受率能否兑现，取决于验证协议与训推一致性。</li>
+            <li class="thesis"><strong>训练好 ≠ 部署好</strong>：接受率能否兑现，取决于验证协议、调度、KV / 显存预算与训推一致性。</li>
             <li class="thesis"><strong>训练 validation 会虚高</strong>：静态、off-policy 的验证轨迹不等于 on-policy 的逐步 draft-verify。</li>
-            <li class="thesis"><strong>系统工程决定上限</strong>：regen、0day、特征存储与数据量，都会成为算法之外的硬约束。</li>
+            <li class="thesis"><strong>系统工程决定上限</strong>：regen、0day、特征存储与数据量，以及 serving 的验证预算、KV 与调度，都会成为算法之外的硬约束。</li>
           </ol>
         </section>
 
@@ -3573,13 +3588,13 @@ body.nav-open {
             <h3 class="section-title">页面结构</h3>
           </div>
           <p class="section-lead">
-            四部分沿同一主线展开：沙盘定位、训练链路、评价口径与风险清单。
+            四部分沿同一主线展开：训推沙盘、训练体系、评价口径与风险清单；训练与推理在线上兑现和 4.6 自举中继续合流。
           </p>
           <div class="reading-map">
             <a class="reading-card" href="#part1" data-tone="teal">
               <span class="read-num">01</span>
-              <h4>投机沙盘</h4>
-              <p>业务诉求 → 算法层 → 工程层 → 软件栈。先建立全局坐标，再决定本文聚焦哪一支。</p>
+              <h4>训推沙盘</h4>
+              <p>业务诉求 → 算法层 → 工程层 → 软件栈。把训练与推理放进同一张图，再决定聚焦哪一支。</p>
               <span class="read-more">进入 Part 01 →</span>
             </a>
             <a class="reading-card" href="#part2" data-tone="amber">
@@ -3591,7 +3606,7 @@ body.nav-open {
             <a class="reading-card" href="#part3" data-tone="violet">
               <span class="read-num">03</span>
               <h4>评价体系</h4>
-              <p>接受率、接受长度、bonus、框架字段、评测集与吞吐。把“看起来更好”换算成可比较的量。</p>
+              <p>接受率、接受长度、bonus、框架字段、评测集与吞吐。把训练侧的提升换算成 serving 的可比收益。</p>
               <span class="read-more">进入 Part 03 →</span>
             </a>
             <a class="reading-card" href="#part4" data-tone="rose">
@@ -3605,7 +3620,7 @@ body.nav-open {
             <div class="callout-icon">i</div>
             <div>
               <span class="callout-label">阅读范围</span>
-              <p>本页聚焦 <strong>token-level 草稿模型</strong> 的训练闭环；step-level（含 action-level）不在正文展开训练细节与接受条件设计，仅在 1.3 与 4.6 作为全局分支和演进方向列出。</p>
+              <p>本页聚焦 <strong>token-level 草稿模型的训推闭环</strong>；step-level（含 action-level）不在正文展开训练细节与接受条件设计，仅在 1.3 与 4.6 作为全局分支和演进方向列出。</p>
             </div>
           </div>
           <div class="callout blue compact">
@@ -3613,6 +3628,13 @@ body.nav-open {
             <div>
               <span class="callout-label">数据集子页</span>
               <p>训练与评测数据集作为独立子页：按类型、类别和数据集逐层展开，包含 HF 修订、处理链与采用关系。<a class="text-button" href="speculative-dataset-catalog.html">打开数据集目录</a></p>
+            </div>
+          </div>
+          <div class="callout blue compact">
+            <div class="callout-icon">I</div>
+            <div>
+              <span class="callout-label">推理优化子页</span>
+              <p>异步 overlap、跨轮并行、draft–target 分离部署、动态 verify 与 SpecPilot 的系统优化放在独立页，不重复训练链路。<a class="text-button" href="speculative-inference-optimization.html">打开推理优化子页</a></p>
             </div>
           </div>
           <div class="callout blue compact">
@@ -3625,22 +3647,23 @@ body.nav-open {
         </section>
       </section>
 
-      <section class="part" id="part1" data-tone="teal" data-crumb="Part 01 · 投机沙盘" aria-labelledby="part1-title">
+      <section class="part" id="part1" data-tone="teal" data-crumb="Part 01 · 训推沙盘" aria-labelledby="part1-title">
         <div class="part-inner">
           <header class="part-head">
             <div class="part-num" aria-hidden="true">01</div>
             <div>
               <p class="kicker">Part 01 · The Map</p>
-              <h2 id="part1-title">投机沙盘</h2>
+              <h2 id="part1-title">投机训推沙盘</h2>
               <p class="part-lead">
-                先回答两个问题：为什么需要投机？草稿模型训练在整个技术栈里处于什么位置？
-                这一部分先不展开 loss，先把业务诉求、算法谱系、工程特性和软件栈摆到同一张地图上。
+                先回答两个问题：为什么需要投机？草稿模型训练与推理兑现分别在整个技术栈里处于什么位置？
+                这一部分先不展开 loss，先把业务诉求、算法谱系、工程特性和软件栈摆到同一张地图上；训练和推理共用这张地图。
               </p>
               <div class="part-tags">
                 <span class="tag">业务诉求</span>
                 <span class="tag">算法层</span>
                 <span class="tag">工程特性</span>
                 <span class="tag">软件栈</span>
+                <span class="tag">训推一体</span>
               </div>
             </div>
           </header>
@@ -3808,10 +3831,10 @@ body.nav-open {
             <section class="section" id="part1-sandbox">
               <div class="section-head">
                 <span class="section-num">1.2</span>
-                <h3 class="section-title">全景沙盘：四层视角</h3>
+                <h3 class="section-title">全景沙盘：训练与推理的四层视角</h3>
               </div>
               <p class="section-lead">
-                沙盘可以理解为四层：顶层业务诉求、算法层、工程特性层、软件栈底座。草稿模型训练只是其中一条纵向路径，但它会同时牵动四层。
+                沙盘可以理解为四层：顶层业务诉求、算法层、工程特性层、软件栈底座。草稿模型训练与推理兑现是同一闭环的两端：训练决定 q 与 p 的重合，serving 决定它能否转化为接受长度、TPOT 与吞吐；两者会同时牵动四层。
               </p>
 
               <figure class="figure" id="fig1-2">
@@ -3855,7 +3878,7 @@ body.nav-open {
 
     <!-- Left: token level -->
     <text x="56" y="198" font-size="17" font-weight="750" fill="#0f4f4a">token-level 投机</text>
-    <text x="56" y="219" font-size="11.5" fill="#6b7c76">当前业界主流 · 本页训练闭环对象</text>
+    <text x="56" y="219" font-size="11.5" fill="#6b7c76">当前业界主流 · 本页训推闭环对象</text>
 
     <rect x="54" y="238" width="250" height="78" rx="14" fill="#f6fbf9" stroke="#cfe5de"/>
     <text x="70" y="268" font-size="14.5" font-weight="700" fill="#173a34">块并行</text>
@@ -3980,7 +4003,7 @@ body.nav-open {
                     <tr>
                       <td><strong>工程特性</strong></td>
                       <td>工程上需要持续解决什么？</td>
-                      <td>target regen、特征提取与传输、训推一致性、验证调度动态化</td>
+                      <td>target regen、特征提取与传输、训推一致性、draft-verify 验证与调度、KV / 显存与 TPOT</td>
                     </tr>
                     <tr>
                       <td><strong>软件栈底座</strong></td>
@@ -3995,7 +4018,7 @@ body.nav-open {
                 <div class="callout-icon">i</div>
                 <div>
                   <span class="callout-label">组织方式</span>
-                  <p>这张图采用系统依赖视角，不按论文时间线组织。上层选择决定下层需要什么能力：例如训练侧需要 hidden states，于是衍生出特征提取、传输与 producer / trainer 分工。</p>
+                  <p>这张图采用系统依赖视角，不按论文时间线组织。上层选择决定下层需要什么能力：例如训练侧需要 hidden states，于是衍生出特征提取、传输与 producer / trainer 分工；推理侧需要验证预算与 KV / 显存，于是又反向约束草稿结构、draft KV 与训练目标。</p>
                 </div>
               </div>
             </section>
@@ -4006,7 +4029,7 @@ body.nav-open {
                 <h3 class="section-title">算法层：token-level 与 step-level</h3>
               </div>
               <p class="section-lead">
-                沙盘把算法分为两支：token-level 投机是当前业界主流，也是本页训练闭环的对象；step-level 面向 agentic 超长序列与多轮场景，整体仍属探索性方向，本文不展开。
+                沙盘把算法分为两支：token-level 投机是当前业界主流，也是本页训推闭环的对象；step-level 面向 agentic 超长序列与多轮场景，整体仍属探索性方向，本文不展开。
               </p>
 
               <div class="grid grid-2">
@@ -4021,7 +4044,7 @@ body.nav-open {
                     <li><strong>Block Diffusion</strong>：用块扩散思路解决草稿串行问题。</li>
                     <li><strong>Loop Transformer</strong>：循环 / 复用 Transformer block，增加有效深度，作为草稿模型骨架的一种架构选项。</li>
                   </ul>
-                  <p class="small" style="margin-top:10px;">训练侧重点在于：用 target 的 hidden states 提高 q 与 p 的重合，并在真实序列上连续通过前缀。</p>
+                  <p class="small" style="margin-top:10px;">训练侧重点在于：用 target 的 hidden states 提高 q 与 p 的重合，并在真实序列上连续通过前缀；推理侧则要决定 draft 长度、tree 形状、验证预算与调度，使同一个 q 在真实 serving 中转为接受长度与 TPOT。</p>
                 </article>
                 <article class="card">
                   <span class="card-kicker">Step-level · 未展开（unexplored）</span>
@@ -4169,7 +4192,7 @@ body.nav-open {
               </div>
 
               <blockquote class="quote">
-                从软件栈往上看，草稿模型训练依赖一组可复用的传输、算子与框架能力，远远超出一个孤立训练脚本的范围。
+                从软件栈往上看，草稿模型训练依赖一组可复用的传输、算子与框架能力，远远超出一个孤立训练脚本的范围；推理侧的验证、调度与 KV 管理也在同一个依赖图里。
                 <cite>Part 01 小结</cite>
               </blockquote>
             </section>
@@ -5155,8 +5178,8 @@ body.nav-open {
               </div>
 
               <p>
-                因此，报告吞吐收益时至少同时给出：相同负载下的 tokens/s、TPOT / TTFT、P99、每输出 token 的 target 调用次数，以及 draft、verify、pack / tree、KV 与调度的耗时分解。接受长度高、端到端却没变快，在工程上并不罕见。
-              </p>
+                因此，报告吞吐收益时至少同时给出：相同负载下的 tokens/s、TPOT / TTFT、P99、每输出 token 的 target 调用次数，以及 draft、verify、pack / tree、KV 与调度的耗时分解。接受长度高、端到端却没变快，在工程上并不罕见。</p>
+              <p class="small">推理侧的异步 overlap、跨轮并行、draft–target 分离部署、动态 verify 与 SpecPilot 的系统优化见独立子页 <a href="speculative-inference-optimization.html">Target–Draft 推理优化</a>。</p>
             </section>
 
             <div class="part-next">
@@ -5785,7 +5808,7 @@ body.nav-open {
                 <li><a class="src-name" href="../papers/dfly2.md">papers/dfly2.md</a><span class="src-note">4.6 DFly2 的 target sparse KV 共享；训练重算 indexer 与稀疏目标限制。</span></li>
                 <li><a class="src-name" href="../surveys/evolution.md">surveys/evolution.md</a><span class="src-note">4.6 在线自举的研究背景：OSD / OnlineSPEC 等 query 分布适应与 reject feedback。</span></li>
                 <li><a class="src-name" href="../../ICML/2026/papers/onlinespec.md">ICML/2026/papers/onlinespec.md</a><span class="src-note">4.6 在线自举的先例：target verification feedback → online draft 更新；ICLR 2026 workshop，未覆盖生产 serving 的 SLA 与热更新。</span></li>
-                <li><a class="src-name" href="https://arxiv.org/abs/2510.04371" target="_blank" rel="noopener">Speculative Actions（arXiv:2510.04371）</a><span class="src-note">4.6 动作级投机的方向参考；不等同于本页 token-level 的训练闭环。</span></li>
+                <li><a class="src-name" href="https://arxiv.org/abs/2510.04371" target="_blank" rel="noopener">Speculative Actions（arXiv:2510.04371）</a><span class="src-note">4.6 动作级投机的方向参考；不等同于本页 token-level 的训推闭环。</span></li>
               </ul>
 
               <h4 class="subhead">图注重绘</h4>
@@ -5861,9 +5884,9 @@ body.nav-open {
       </main>
 
       <footer class="footer">
-        <p><strong>投机草稿模型训练 · 全栈知识库</strong><br>
-          以《投机推理全栈视角》为主脉络，补充训练角色、数据生命周期、接受率口径与评测验证的细节。</p>
-        <p>本页为自包含 HTML：样式、脚本、MathJax 与 6 张 SVG 示意图均内联，无外部字体 / CDN 依赖。训练与评测数据集、算法调研、DeepSpec-NPU 工程适配另见同目录独立子页。公式由 LaTeX 经 MathJax 渲染；示意图中的口径与版本说明见附录。</p>
+        <p><strong>投机草稿模型训推一体 · 全栈知识库</strong><br>
+          以《投机推理全栈视角》为主脉络，补充训练与推理角色、数据生命周期、接受率口径、serving 与评测验证的细节。</p>
+        <p>本页为自包含 HTML：样式、脚本、MathJax 与 6 张 SVG 示意图均内联，无外部字体 / CDN 依赖。训练与评测数据集、算法调研、Target–Draft 推理优化、DeepSpec-NPU 工程适配另见同目录独立子页。公式由 LaTeX 经 MathJax 渲染；示意图中的口径与版本说明见附录。</p>
       </footer>
     </div>
   </div>

@@ -7,7 +7,11 @@
     "02_model_systems/speculative_decoding/surveys/evolution.md": "02_model_systems_speculative_decoding_surveys_evolution.md.json",
     "02_model_systems/speculative_decoding/supplements/speculative-deepspec-npu.md": "02_model_systems_speculative_decoding_supplements_speculative-deepspec-npu.md.json",
     "02_model_systems/ICML/2026/papers/echo.md": "02_model_systems_icml_2026_papers_echo.md.json",
-    "02_model_systems/ICML/2026/papers/onlinespec.md": "02_model_systems_icml_2026_papers_onlinespec.md.json"
+    "02_model_systems/ICML/2026/papers/onlinespec.md": "02_model_systems_icml_2026_papers_onlinespec.md.json",
+    "02_model_systems/speculative_decoding/supplements/speculative-acceptance-metrics.md": "02_model_systems_speculative_decoding_supplements_speculative-acceptance-metrics.md.json",
+    "02_model_systems/speculative_decoding/supplements/speculative-algorithm-survey.md": "02_model_systems_speculative_decoding_supplements_speculative-algorithm-survey.md.json",
+    "02_model_systems/speculative_decoding/supplements/speculative-dataset-catalog.md": "02_model_systems_speculative_decoding_supplements_speculative-dataset-catalog.md.json",
+    "02_model_systems/speculative_decoding/supplements/speculative-drafter-training-kb.md": "02_model_systems_speculative_decoding_supplements_speculative-drafter-training-kb.md.json"
   },
-  "lastUpdated": 1797480650100
+  "lastUpdated": 1797492954261
 }

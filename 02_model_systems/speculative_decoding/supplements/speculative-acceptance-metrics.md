@@ -1,4 +1,4 @@
-# 投机解码的接受率与接受长度
+﻿# 投机解码的接受率与接受长度
 
 一次验证提出 5 个候选 token，如果前 3 个通过、第 4 个被拒绝，这轮的草稿接受率为 3/5，接受长度为 3。若目标模型在拒绝位置再提交一个校正 token，这轮共提交 4 个 token。报告“接受长度”时，应注明统计的是被接受的草稿数，还是包含目标模型额外提交量的总数。
 
@@ -47,4 +47,4 @@ $$
 
 vLLM 与 SGLang 的长度字段都按验证轮数归一。判断部署收益还要在相同负载下比较端到端吞吐与延迟。源码依据见 [vLLM acceptance metrics](https://github.com/vllm-project/vllm/blob/2986b5cb092cb0f1a1fafcb1f031b2a59b1d7448/docs/features/speculative_decoding/acceptance_metrics.md)、[metrics.py](https://github.com/vllm-project/vllm/blob/2986b5cb092cb0f1a1fafcb1f031b2a59b1d7448/vllm/v1/spec_decode/metrics.py)、[SGLang spec_decoding_metrics.py](https://github.com/sgl-project/sglang/blob/9667988e9cc9a99292d92855cec271c454431d4d/python/sglang/srt/speculative/spec_decoding_metrics.py)、[EvalScope Perf summary](https://github.com/modelscope/evalscope/blob/e3fd1f42628c2a865458bb8cd0567d2fd34713da/evalscope/perf/utils/report/summary.py) 和 [per-request data](https://github.com/modelscope/evalscope/blob/e3fd1f42628c2a865458bb8cd0567d2fd34713da/evalscope/perf/utils/report/perf_data.py)。
 
-返回 [投机训练全景第 3 节](speculative-drafter-training-kb.md#part3) · [领域入口](../README.md)
+返回 [投机训练全景第 3 节](speculative-drafter-training-kb.html#part3) · [领域入口](../README.md)
