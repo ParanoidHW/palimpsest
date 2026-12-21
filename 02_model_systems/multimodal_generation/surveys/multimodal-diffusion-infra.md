@@ -58,7 +58,7 @@ Diffusion/flow 多模态生成正在从“单个图像/视频模型”变成一�
 
 - **Diffusers** 适合模型 pipeline、scheduler、VAE、ControlNet/LoRA 和单请求优化，是算法快速落地的基线。
 - **Transformers** 承载 text encoder、VLM/reasoner、统一 decoder 和部分 DiT/MoT 组件；在统一模型中与 diffusion pipeline 的生命周期开始重叠。
-- **vLLM-Omni 类系统** 的价值是把文本、音频、视觉模块放进统一请求图和资源管理面，但不能假设所有 stage 都使用 paged KV。
+- **vLLM-Omni 类系统** 的价值是把文本、音频、视觉模块放进统一请求图和资源管理面，但不能假设所有 stage 都使用 paged KV；其 v0.34.0 架构与特性见 [vLLM-Omni 架构与特性](../topics/vllm-omni.md)。
 - **SGLang diffusion/专用 serving engine** 需要把 denoise step、CFG、VAE、SR、cache reuse 和 sequence parallel 暴露为调度对象；prefix reuse 只是其中一类状态。
 - **生产编排层** 还要处理模型版本、LoRA/control adapter、codec、内容安全、watermark、存储和异步回传。算法论文通常不覆盖这些成本。
 

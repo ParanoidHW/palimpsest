@@ -18,6 +18,7 @@
 12. [LongLive-2.0](papers/longlive-2-0.md)：NVFP4、Balanced SP 与长视频端到端推理基础设施。
 13. [EchoWM](papers/echowm.md)：相对 6-DoF 相机意图、联合音视频生成、4 步因果 rollout 与有界多模态缓存。
 14. [MAGI-2 Preview](papers/magi-2-preview.md)：114B/6B Multi-Head LatentMoE、Head Parallel、MagiMoE 与 MagiMuon 训练系统路线。
+15. [vLLM-Omni 架构与特性](topics/vllm-omni.md)：多阶段服务运行时的编排器、阶段运行时、副本池、连接器、扩散加速与接口体系（v0.34.0 锁定分析）。
 
 ## 文档索引
 
@@ -25,7 +26,7 @@
 - Attention 专题入口：[Video generation sparse attention](../../01_ai_infra/kernel/custom_attn/surveys/video-generation-sparse-attention.md)
 
 - Survey：[Diffusion evolution](surveys/diffusion-evolution.md)，[近半年多模态视觉生成模型全景](surveys/visual-generation-model-landscape.md)，[Diffusion 多模态生成与 AI Infra](surveys/multimodal-diffusion-infra.md)
-- Topics：[Model pipeline](topics/model-pipeline.md)，[Training data](topics/training-data.md)，[Generation benchmarks](topics/generation-benchmarks.md)
+- Topics：[Model pipeline](topics/model-pipeline.md)，[Training data](topics/training-data.md)，[Generation benchmarks](topics/generation-benchmarks.md)，[vLLM-Omni 架构与特性](topics/vllm-omni.md)
 - Paper：[LDM](papers/ldm.md)，[DiT](papers/dit.md)，[Transfusion](papers/transfusion.md)，[Qwen-Image-2.0](papers/qwen-image-2-0.md)，[BAGEL](papers/bagel.md)，[PixelDiT](papers/pixeldit.md)，[DC-AE](papers/dcae.md)，[HunyuanVideo 1.5](papers/hunyuanvideo-1-5.md)，[SANA-Video 2.0](papers/sana-video-2.md)，[Helios](papers/helios.md)，[Vega](papers/vega.md)，[LongLive-2.0](papers/longlive-2-0.md)，[Sparse VideoGen](papers/sparse-videogen.md)，[FEB-Cache](papers/feb-cache.md)，[SwiftFusion](papers/swiftfusion.md)，[Causal-rCM](papers/causal-rcm.md)，[MAGI-1](papers/magi-1.md)，[MAGI-2 Preview](papers/magi-2-preview.md)，[Cosmos 3](papers/cosmos-3.md)，[EchoWM](papers/echowm.md)
 - Supplement：[Cosmos 3 Q&A](supplements/cosmos-3-q-and-a.md)
 - Word 交付：[Diffusion 多模态生成与 AI Infra](supplements/multimodal-diffusion-infra.docx)
