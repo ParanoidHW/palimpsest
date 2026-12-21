@@ -11,7 +11,8 @@
     "_artifacts/DeepSpec-NPU特性讨论稿.md": "_artifacts_deepspec-npu特性讨论稿.md.json",
     "_artifacts/DeepSpec-NPU软文开篇.md": "_artifacts_deepspec-npu软文开篇.md.json",
     "_artifacts/echowm-group-meeting-discussion.md": "_artifacts_echowm-group-meeting-discussion.md.json",
-    "02_model_systems/multimodal_generation/topics/vllm-omni.md": "02_model_systems_multimodal_generation_topics_vllm-omni.md.json"
+    "02_model_systems/multimodal_generation/topics/vllm-omni.md": "02_model_systems_multimodal_generation_topics_vllm-omni.md.json",
+    "02_model_systems/speculative_decoding/papers/edr.md": "02_model_systems_speculative_decoding_papers_edr.md.json"
   },
-  "lastUpdated": 1797822071738
+  "lastUpdated": 1797850184082
 }

@@ -3424,6 +3424,9 @@ body.nav-open {
         <a class="toc-link toc-external" href="speculative-deepspec-npu.html" data-crumb="子页面 · DeepSpec-NPU 工程适配" aria-label="打开 DeepSpec-NPU 工程适配子页">
           <span class="toc-num">N</span><span>DeepSpec-NPU</span>
         </a>
+        <a class="toc-link toc-external" href="speculative-rl-cotraining.html" data-crumb="子页面 · RL + 投机协训" aria-label="打开 RL + 投机协训子页">
+          <span class="toc-num">R</span><span>RL + 投机协训</span>
+        </a>
       </div>
     </nav>
 
@@ -3642,6 +3645,13 @@ body.nav-open {
             <div>
               <span class="callout-label">DeepSpec-NPU 子页</span>
               <p>在线特征提取、DeepSeek-V4.1 DSpark 结构差异、EP 专家并行与训推对齐作为独立子页：保留实现细节与 7 张工程示意图，不挤占主页面主线。<a class="text-button" href="speculative-deepspec-npu.html">打开工程适配子页</a></p>
+            </div>
+          </div>
+          <div class="callout blue compact">
+            <div class="callout-icon">R</div>
+            <div>
+              <span class="callout-label">RL + 投机协训子页</span>
+              <p>RL 后训练中 target 持续更新时，native MTP、外部 drafter、PD 下的 KV / hidden 数据流、同步/异步延迟与落盘问题。<a class="text-button" href="speculative-rl-cotraining.html">打开 RL 协训子页</a></p>
             </div>
           </div>
         </section>
@@ -5611,7 +5621,7 @@ body.nav-open {
                   <span class="card-kicker">Direction 02 · RL + DRAFTER</span>
                   <h4>RL + 投机协训</h4>
                   <p>RL 后训练中 target policy 持续更新，固定 drafter 会逐渐失配。可探索把 drafter 更新放进 rollout loop：在线蒸馏、从当前 policy 刷新或构造 drafter；target 仍作为 verifier，draft loss 通常要与 target backbone 隔离，不能以主模型质量为代价。</p>
-                  <p class="small"><strong>先验证：</strong>同 GPU-hours 下，在线协训是否优于 RL 结束后的最终 target 离线蒸馏；hidden-state 跨版本 replay、版本一致性与最终主模型质量。<a href="../topics/rl-drafter-cotraining.md">RL drafter 协训 Topic</a></p>
+                  <p class="small"><strong>先验证：</strong>同 GPU-hours 下，在线协训是否优于 RL 结束后的最终 target 离线蒸馏；hidden-state 跨版本 replay、版本一致性与最终主模型质量。<a href="speculative-rl-cotraining.html">RL + 投机协训子页</a> · <a href="../topics/rl-drafter-cotraining.md">RL drafter 协训 Topic</a></p>
                 </article>
                 <article class="card">
                   <span class="card-kicker">Direction 03 · AGENT ACTIONS</span>
