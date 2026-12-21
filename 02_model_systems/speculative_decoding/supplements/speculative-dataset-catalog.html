@@ -3531,6 +3531,8 @@ body.nav-open {
         <a class="toc-link" href="#dsTypeContext" data-crumb="数据集目录 · 核验口径"><span class="toc-num">i</span><span>核验口径</span></a>
         <a class="toc-link" href="#ds-entropy" data-crumb="数据集目录 · 训练数据熵分布"><span class="toc-num">E</span><span>训练数据熵分布</span></a>
         <a class="toc-link" href="#ds-multiturn" data-crumb="数据集目录 · 多轮对话轨迹"><span class="toc-num">M</span><span>多轮对话轨迹</span></a>
+        <a class="toc-link" href="#ds-thinking" data-crumb="数据集目录 · Thinking 模式"><span class="toc-num">T</span><span>Thinking 模式</span></a>
+        <a class="toc-link" href="#ds-length" data-crumb="数据集目录 · 长答案与 SWA"><span class="toc-num">L</span><span>长答案与 SWA</span></a>
       </div>
 
       <div class="toc-group" data-tone="slate">
@@ -3711,6 +3713,185 @@ body.nav-open {
               </p>
             </div>
           </details>
+
+            <details class="direction-fold ds-analysis-card" id="ds-thinking">
+              <summary>Thinking 模式：序列形态与 draft 适配</summary>
+              <div class="ds-rules-body">
+                <p>
+                  Thinking 开关不只是让答案变长，而是把 target 的整条条件分布换掉：先生成 reasoning / reflection token，再以这段推理为条件生成 final answer。当前 assistant target 的 reasoning 会改变后续 hidden states 和 final answer 的分布；训练时删掉 reasoning、只留 final answer 监督，看到的前缀就与 serving 不一致。
+                </p>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>维度</th>
+                        <th>Non-thinking</th>
+                        <th>Thinking</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>输出形态</td>
+                        <td>较短，直接回答</td>
+                        <td>较长；reasoning + 结束标记 + final answer，可能有 think budget / effort 档位</td>
+                      </tr>
+                      <tr>
+                        <td>目标分布</td>
+                        <td>next-token 相对集中</td>
+                        <td><a href="https://aclanthology.org/2026.emnlp-main.1139/" target="_blank" rel="noopener">Draft-OPD</a> 报告 thinking 下 next-token NLL 更高；反思、规划切换附近的不确定性更强</td>
+                      </tr>
+                      <tr>
+                        <td>draft 效果</td>
+                        <td>匹配模式下接受长度通常更高</td>
+                        <td><a href="https://arxiv.org/abs/2606.26744" target="_blank" rel="noopener">HyperDFlash</a> 的 Think-high 在相同温度下 τ 与 speedup 低于 Non-thinking；Draft-OPD 中 math / code 的 thinking-mode draft 也明显弱于 non-thinking 对照</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4 class="subhead">对 draft 训练的影响</h4>
+                <ul>
+                  <li><strong>模式必须匹配。</strong><a href="https://arxiv.org/abs/2607.25852" target="_blank" rel="noopener">AngelSpec</a> 的 thinking-mode specialization 实验报告：draft 的接受长度在训练与评测的 thinking mode 匹配时最好；no-thinking draft 在 no-thinking 下最好，high-thinking draft 在 high-thinking 下最好。<a href="https://arxiv.org/abs/2607.05147" target="_blank" rel="noopener">DSpark</a> 的 training response 则以 non-thinking 模式重新生成，不能直接假设它在 thinking 下同样有效。</li>
+                  <li><strong>不要把 thinking 只当长度问题。</strong>长 reasoning 序列确实更容易超过训练 horizon；但 <a href="https://arxiv.org/abs/2610.30644" target="_blank" rel="noopener">长 CoT 全长度诊断</a>显示 acceptance 并不必然随 position 衰减，rejection 集中在 “wait / however / check” 这类高熵反思触发点。训练时应覆盖足够长且包含这些决策点的 thinking 数据。</li>
+                  <li><strong>当前 reasoning 要保留。</strong>如果 serving 会生成 reasoning tokens，它们也是 draft 要加速的 target；不能只监督 final answer。多轮场景下，历史 assistant 的隐藏 reasoning 是否回灌取决于 serving 合同：<a href="https://sgl-project.github.io/SpecForge/basic_usage/data_preparation.html" target="_blank" rel="noopener">SpecForge</a> structured reasoning 会移除历史 reasoning，只保留可见 content，当前 target 才保留本轮 reasoning。</li>
+                  <li><strong>评测按模式拆开。</strong>Draft-OPD 的 thinking 评测上限为 8192、non-thinking 为 2048；<a href="https://inferencex.semianalysis.com/infx/agentx/methodology" target="_blank" rel="noopener">AgentX</a> 的 golden acceptance length 也按 thinking mode 分别配置。不同模式的输出长度、序列内容和接受率不能合并成一个均值。</li>
+                </ul>
+
+                <h4 class="subhead">数据与配置建议</h4>
+                <ul>
+                  <li>数据卡至少记录 <code>thinking</code> / <code>non-thinking</code>、<code>think_budget</code>、reasoning 长度、final answer 长度；think-high 与普通 thinking 不要混成一个标签。</li>
+                  <li>服务同时承载两种模式时，优先分别训练草稿检查点；若共用一份，训练数据必须显式覆盖两种模式，并分别评测，不能默认无损迁移。</li>
+                  <li>block size / verify budget 按模式分别扫描。Thinking 的接受长度和段落结构会变，但长 reasoning 是总长度问题，block size 是每轮 draft horizon，两者不是同一个维度。</li>
+                  <li>训练长度要覆盖服务的 think budget；推理长度超出训练 horizon 时，先排除长度泛化不足，再讨论 thinking 模式本身的影响。</li>
+                </ul>
+
+                <h4 class="subhead">待分析事项</h4>
+                <p class="small">
+                  以下问题尚未作为本卡结论，保留为后续实验项。
+                </p>
+                <ul>
+                  <li>
+                    <strong>决策点 / 反思触发词是否值得进入 draft loss？</strong>
+                    现有线索是：长 CoT 诊断中 rejection 集中在 reflection trigger（如 “wait / however / check”）；<a href="https://arxiv.org/abs/2601.18902" target="_blank" rel="noopener">SFDD</a> 发现 high-flatness token 更有训练价值；<a href="https://aclanthology.org/2026.acl-long.2145/" target="_blank" rel="noopener">EDSD</a> 也把高熵 token 放在课程后段。但反向证据同样存在：长 CoT 诊断中的 uniform / reflection-marked / entropy-weighted 三种 LoRA 训练干预都没有提高 mean accepted length；<a href="https://arxiv.org/abs/2610.29527" target="_blank" rel="noopener">RCSD</a> 指出直接覆盖高熵低概率尾部可能伤害接受率；高熵本身也不等于 target-draft mismatch。
+                  </li>
+                  <li>
+                    <strong>需要区分“诊断信号”和“loss 权重”。</strong>
+                    决策点 / 反思触发词适合做分段评估、采样配比和 curriculum；是否会提高平均接受长度，需要把 token-level 加权与 block 前缀存活、早期拒绝率、端到端 speedup 分开测，不能只看 token CE 或 top-1 一致率。
+                  </li>
+                  <li>
+                    <strong>待比较的训练目标。</strong>
+                    至少比较：普通 token CE / KL；reflection trigger 或熵阈值加权；target-draft mismatch 加权；按前缀存活概率加权的 block-level loss；以及 RCSD 式 accepted / rejected 偏好目标。所有方案需固定训练算力，并检查是否只在特定模式、温度或 block size 下有效。
+                  </li>
+                  <li>
+                    <strong>待确认的标签与泛化性。</strong>
+                    需要判断触发词是任务无关标签还是 tokenizer / template 相关的表面模式；决策点是否能由熵峰、target-draft 分歧、top-1 margin 或实际 rejection 位置稳定识别；以及 soft 权重能否避免在 held-out 触发词、位置和 thinking mode 上过拟合。
+                  </li>
+                </ul>
+
+                <p class="small">
+                  证据来自当前已核查的 Draft-OPD、AngelSpec、HyperDFlash、AgentX 和长 CoT 位置诊断；其中长 CoT 诊断基于 MATH-500 与特定 independent draft 设置，不能外推成所有模型的普遍规律。未分析的论文不在本卡形成结论。
+                </p>
+              </div>
+            </details>
+
+            <details class="direction-fold ds-analysis-card" id="ds-length">
+              <summary>长答案接受率下降：SWA、训练长度与 anchor 采样</summary>
+              <div class="ds-rules-body">
+                <p>
+                  观察：验证集按答案长度分成 <code>&lt;512</code>、<code>512–1024</code>、<code>1024–2048</code>、<code>&gt;2048</code>，草稿模型的 attention 使用 SWA（sliding window attention，滑动窗口注意力）；答案越长，接受率越低。这个现象不能直接归因于“答案长度本身有罪”。近期工作把它拆成三类：<strong>SWA 只能读窗口内</strong>、<strong>训练/输出长度分布不匹配</strong>、<strong>长答案里高熵决策点更多</strong>；此外还有按 token 还是按请求统计的口径问题。
+                </p>
+
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>工作</th>
+                        <th>观察</th>
+                        <th>对这里的含义</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><a href="https://arxiv.org/abs/2612.14420" target="_blank" rel="noopener"><strong>HiDraft</strong></a><br><span class="small">2026</span></td>
+                        <td>SWA drafter 读不到远处上下文；接受长度在 256K 时最多下降约 43%；用 target attention 选择远处页面再喂给 draft 可恢复。</td>
+                        <td>SWA 的远处信息损失是真实存在的；如果答案越长，关键上下文越早落出窗口，接受率下降并不意外。</td>
+                      </tr>
+                      <tr>
+                        <td><a href="https://arxiv.org/abs/2612.03576" target="_blank" rel="noopener"><strong>Far, Not Just Long</strong></a><br><span class="small">2026</span></td>
+                        <td>接受率下降的主因是“到所需文本的距离”，不只是长度；有效范围 R 由训练长度或 attention window 决定；EAGLE-3、DFlash、DSpark 都观察到。</td>
+                        <td>应测“当前 token 到 prompt / 证据的距离”，而不是只按最终答案长度分桶；长答案可能只是距离增大的代理变量。</td>
+                      </tr>
+                      <tr>
+                        <td><a href="https://arxiv.org/abs/2605.09329" target="_blank" rel="noopener"><strong>Test-Time Speculation</strong></a><br><span class="small">NeurIPS 2026</span></td>
+                        <td>DFlash、EAGLE-3、PARD 的接受长度随输出长度下降，几千个输出 token 后接近 1；主因是 draft 离线训练使用短序列；在线蒸馏报告最高 +72%、平均 +41%。</td>
+                        <td>“长答案”本身可能是训练长度之外的分布；如果离线训练答案偏短，长答案组会系统性变差。</td>
+                      </tr>
+                      <tr>
+                        <td><a href="https://arxiv.org/abs/2610.30644" target="_blank" rel="noopener"><strong>Speculative Acceptance Does Not Decay with Position</strong></a><br><span class="small">2026</span></td>
+                        <td>独立 draft 上没有观察到接受率随生成位置单调衰减；后一半甚至略高。残余拒绝集中在 “wait / however / check” 等高熵反思触发 token。</td>
+                        <td>位置本身不是普遍规律；长答案变差可能来自内容熵、训练长度或 SWA 距离，而不是“越后越差”。</td>
+                      </tr>
+                      <tr>
+                        <td><a href="https://github.com/ggml-org/llama.cpp/issues/35260" target="_blank" rel="noopener"><strong>DFlash-2 issue #35260</strong></a><br><span class="small">2026-12</span></td>
+                        <td>5 层均为 2048 SWA；prompt 约 1.6K 时接受率约 1.00，超过窗口后降到 0.32 / 0.33 / 0.26。</td>
+                        <td>这是一个直接的 SWA 窗口悬崖案例；注意它按 prompt 长度变化，不是答案长度。</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <h4 class="subhead">更可能的机制</h4>
+                <ul>
+                  <li><strong>SWA 距离。</strong>窗口只覆盖最近的 W 个 token。随着答案增长，prompt、system instruction、早期证据逐渐落到窗口之外；target 仍是全注意力，draft 丢掉的信息比 target 多。若 system / QA 约束在后面仍重要，接受率就会下降。层叠 SWA 的有效范围不一定精确等于 W，还要看每层 window 和是否有全局层。</li>
+                  <li><strong>训练/输出长度不匹配。</strong>若离线训练以短答案为主，长答案组本身就落在训练分布之外。<a href="https://arxiv.org/abs/2602.06036" target="_blank" rel="noopener">DFlash</a> 的典型配置还固定每 sequence 的 masked block 数（当前核查配置为 512 anchors/sequence、max length 3072）；固定 anchor 预算时，长答案每 token 的监督密度会下降，训练最大长度之外的部分也无法覆盖。</li>
+                  <li><strong>高熵决策点。</strong>长答案往往包含更多反思、规划切换、检索回归等多步决策；长 CoT 诊断显示拒绝集中在这类 token，而不是纯粹的“靠后位置”。</li>
+                  <li><strong>统计口径。</strong>长答案包含更多靠后的 token；按 token 平均、按请求平均、按 anchor 平均会得到不同结果。长答案组的 prompt 长度、任务类型和领域分布也可能同时变了。</li>
+                </ul>
+
+                <h4 class="subhead">数据集调整</h4>
+                <ul>
+                  <li><strong>不要只按答案长度分桶。</strong>至少同时记录 <code>prompt length</code>、<code>answer length</code>、<code>total length</code>、<code>answer offset</code> 和“到关键证据的距离”；按二维或三维组合看接受率，避免把 prompt 长度当成答案长度效应。</li>
+                  <li><strong>补齐长答案和长上下文。</strong>需要覆盖长最终答案、长推理段、长上下文中的远距离证据，以及长多轮中的后续 assistant turn；不只是“多一些长答案”。</li>
+                  <li><strong>检查训练最大长度。</strong>若训练序列在某个长度截断，长答案尾部会直接不可见；先对齐训练的 max length 与服务的 prompt+answer 长度分布。若训练配置只能到 3072，那么“长答案 + 长 prompt”总长度超过时早就要按截断/过滤处理，不能把缺失当作模型规律。</li>
+                  <li><strong>按 token 与按样本两种权重都看。</strong>长答案样本数少但 token 多；短答案样本多但 token 少。应决定训练目标是匹配服务 token 量还是请求次数，并避免长答案被少数样本或百分比口径放大/稀释。</li>
+                  <li><strong>长度课程可以试，但别指望它修复窗口。</strong>短→长课程能改善训练覆盖；如果关键上下文已经落到 SWA window 之外，单纯增加长答案数据无法解决，需要窗口、全局层或 HiDraft / FreeLong 式远处上下文选择。</li>
+                  <li><strong>把 thinking 的 reasoning 长度和最终答案长度拆开。</strong>两者都影响总长度和决策点数量；多轮场景还要按轮次拆。</li>
+                </ul>
+
+                <h4 class="subhead">anchor 采样调整</h4>
+                <ul>
+                  <li><strong>先看 anchor 的位置分布。</strong>按答案内位置分成 <code>0–512</code>、<code>512–1024</code>、<code>1024–2048</code>、<code>&gt;2048</code>，同时按“到 prompt / 证据的距离”分层；不能只看总 anchor 数。训练随机 anchor 也要把这张表打出来。</li>
+                  <li><strong>固定每序列 anchor 数的偏差。</strong>DFlash 式“每 sequence 固定 512 anchors、随机位置”对短答案每个 token 覆盖高，对长答案每个 token 覆盖低；长答案的尾部和远距离位置更容易被稀释。可考虑让 anchor 数随答案长度增长、或按 token / 位置分层采样，并记录算力代价。</li>
+                  <li><strong>block 不要吃掉尾部。</strong>anchor 后的 block 不能越过答案 EOS / 多轮 turn 边界；靠近答案末尾的 anchor 要么截短 block、要么按可用长度 mask，不能因为 block 不完整就把长答案尾部整体丢掉。</li>
+                  <li><strong>训练与验证的 anchor 分布要一致。</strong>训练只采部分 anchor，验证若按所有 token 统计，两者口径不同；应按训练 anchor 分布、按位置和按请求分别报告。多轮时 anchor 只在当前 assistant target 内，长最后一轮同样要覆盖。</li>
+                  <li><strong>anchor 不能替代窗口。</strong>如果所需上下文已经在 SWA window 之外，采再多 anchor 也学不到；这时要增加 window、加全局层，或用 HiDraft / FreeLong 给 draft 选远处上下文。anchor 采样能改善覆盖，不能修复不可见的信息。</li>
+                </ul>
+
+                <h4 class="subhead">均匀 → 偏尾部 anchor 采样：额外影响</h4>
+                <ul>
+                  <li><strong>这改变的是目标权重，不只是覆盖率。</strong>均匀采样时每个 anchor 的梯度权重基本相等；改成偏尾部后，后段 anchor 更常被采到。如果不按采样概率的倒数重新加权，就等于给尾部 token 额外加权，训练目标已经变了。<a href="https://arxiv.org/abs/2610.10411" target="_blank" rel="noopener">EDR</a> 把 anchor 权重设为这个 anchor 被访问到的概率，并用重要性采样保持无偏；说明“采样分布”和“anchor 权重”是一致性的两个面。</li>
+                  <li><strong>早期和尾部之间有取舍。</strong>接受长度依赖前缀存活：第一个 token 被拒绝会废掉整个 block。前段状态会被所有请求访问，后段只属于长答案。偏尾部可能提升长答案尾部，但降低前段/首个 token 的接受率；整体接受长度未必上升，服务里短答案很多时更可能吃亏。</li>
+                  <li><strong>尾部 anchor 的 block 更短。</strong>靠近答案 EOS 的 anchor 可能没有 <code>block_size - 1</code> 个未来 token。若把这类 anchor 过滤掉，实际采样分布会再次偏转；若截短 block，单个 anchor 的有效 loss token 数会下降。按 anchor 平均和按 masked token 平均会产生不同的权重，必须固定口径。</li>
+                  <li><strong>会和长度、SWA window 混淆。</strong>固定每 sequence 512 anchors 时，长答案的每 token 覆盖本来就低；偏尾部采样不等于按长度增加 anchor。后段 anchor 的上下文更长，若关键 prompt 已经落在 SWA 有效范围之外，增加尾部样本可能只是增加“模型看不到、但仍要求拟合”的样本，不能修复窗口。</li>
+                  <li><strong>高熵、梯度方差和校准。</strong>后段往往聚集更多高熵/反思 token；偏尾部会提高这些样本权重，可能改善困难位置，也可能带来更高梯度噪声、长答案风格过拟合和 draft confidence 漂移。下游如果用 confidence / entropy 做动态验证，需要重新校准。</li>
+                  <li><strong>更稳妥的做法。</strong>不要只采尾部：按答案内位置分层，并保留前段的最低覆盖；如果目标是长答案，优先考虑“anchor 数随答案长度增长”，而不只是把位置推向尾部；要保持目标无偏，使用重要性权重或 EDR；同算力比较均匀采样、偏尾部采样、按访问频率加权三种，至少看各位置接受率、首个 token、长短答案分开的接受长度和 tokens/s。</li>
+                </ul>
+
+                <h4 class="subhead">怎么验证</h4>
+                <ul>
+                  <li>先看 <strong>answer 内位置</strong>的接受率：长答案组在前 512 token 是否也已经比短答案低？若已经低，就不只是“靠后衰减”；若从某个位置才开始掉，优先查 SWA 距离/窗口。</li>
+                  <li>固定 prompt，比较不同答案偏移；或把关键证据/指令移到窗口内、重复到生成末尾，看接受率是否恢复。恢复指向距离/窗口，不恢复则转向训练长度或内容分布。</li>
+                  <li>做 SWA 消融：增加 window、推理时改 full attention（若训练是 SWA，注意分布变化）、或使用 HiDraft / FreeLong 补远处上下文；同时做长答案 fine-tune / Test-Time Speculation 对照。前者恢复说明距离/window；后者恢复说明训练长度。</li>
+                  <li>控制 target 每 token 熵、domain、prompt 长度和多轮位置，再比较接受率；按 token 与按请求分别报告，并给出 <code>&gt;2048</code> 桶的样本数和置信区间。</li>
+                  <li>SWA 是速度/内存权衡，不是只会亏。<a href="https://arxiv.org/abs/2607.21535" target="_blank" rel="noopener">Windowed-MTP</a> 在 target 保持全注意力时只给 draft 加 window，匹配接受率仍能获得约 1.28–1.44× 的 step 级速度收益；是否值得，取决于工作负载是否需要远处上下文。</li>
+                </ul>
+
+                <p class="small">
+                  证据边界：目前没有看到一篇论文严格使用“答案长度 <512 / 512–1024 / 1024–2048 / >2048 + SWA”这组切分；上面是近期论文和技术报告的机制拆解，其中 HiDraft、Far、TTS、Position 和 DFlash-2 issue 的设定并不完全相同。长答案下降可能是真实现象，但不能把所有下降都归给 SWA 或“位置”；按单变量实验分离距离、训练长度、窗口和内容组成，才是这里能落地的结论。另外，也没有看到严格比较均匀采样与偏尾部 anchor 采样的单变量论文；EDR 是最接近的理论参照，DFlash 是固定 anchor 数的典型配置。
+                </p>
+              </div>
+            </details>
 
           </div>
 
