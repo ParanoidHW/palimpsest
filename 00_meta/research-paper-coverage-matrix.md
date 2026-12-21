@@ -5,15 +5,17 @@
 1. 哪些研究领域/子领域已经有正式 Survey 或 Paper；
 2. 某篇论文是否已经完成 canonical 分析，应当复用、链接或增量更新，而不是重新生成一份。
 
-> 快照日期：2026-12-18。当前共登记 11 个正式 paper domain、117 篇 canonical Paper。
+> 快照日期：2026-12-21。当前共登记 11 个正式 paper domain、118 篇 canonical Paper。
+>
+> 2026-12-21 新增 `02_model_systems/speculative_decoding` 的 EDR（arXiv:2610.10411v1）Paper；作者/机构按 PDF 首页核验，六标签与官方代码 commit `0a31a87` 证据见该 Paper。
 >
 > 2026-12-18 新增 `02_model_systems/loop_transformers` 的 Ouro（arXiv:2510.25741v6）Paper；作者/机构按 PDF 首页核验，六标签与 HF/vLLM 代码证据见该 Paper。
 >
 > 2026-12-15 新增 `02_model_systems/loop_transformers` 领域与 Floodgates Paper；作者/机构按 PDF 首页核验，六标签与代码/检查点证据见该 Paper。
 >
-> 作者机构元数据：`91/91` 已按论文 PDF 标题页、机构编号和角色脚注核验（2026-12-18）。其中 81 篇为个人作者署名，记录首位列名作者、明确共同一作、明确通讯作者/联系人与去重机构；10 篇为机构署名，仅记录署名机构。未披露字段保持“无法核验”，不按邮箱域名或外部履历推断。
+> 作者机构元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已按 PDF 标题页核验，个人作者 2 人、共同单位 1 个，源文件未标通讯作者；其余条目沿用原审计范围，不在本次更新中重新认证。
 >
-> Obsidian 元数据：`91/91` 已完成深度精读的 canonical Paper 加入统一 YAML Properties（2026-12-18）。每篇均有 `paper`、collection、domain、`status/deep-review` 四项共同层级标签，以及各一项 `topic/*`、`method/*`；独立属性保留文档类型、canonical 状态和集合归属。其余短 Paper note 不计入该元数据审计分母。
+> Obsidian 元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已加入统一 YAML Properties 与六标签。当前矩阵登记的其余条目沿用原审计状态，不因本次新增重新认证。
 
 ## 使用规则
 
@@ -48,7 +50,7 @@
 | `02_model_systems/loop_transformers` | 2 | 循环 Transformer 的整栈循环、潜在推理、自适应深度、KV cache、浅循环多 token 读出、self-speculative 解码与 serving | [Loop Transformers](../02_model_systems/loop_transformers/README.md) | 新建领域；Ouro 与 Floodgates 已落盘；跨域关系由 Topic 维护，不并入 speculative_decoding |
 | `02_model_systems/multimodal_generation` | 22 | image/video/audio diffusion、AR/flow、MoT、world model、VAE、cache、稀疏 attention、serving | [Diffusion evolution](../02_model_systems/multimodal_generation/surveys/diffusion-evolution.md) | 新增 MAGI-2 Preview 的 114B/6B Multi-Head LatentMoE 与训练系统解读 |
 | `02_model_systems/multimodal_understanding` | 3 | 多模态统一嵌入、检索、离散视觉表征、视觉推理效率与思维链压缩 | [Paper Index](../02_model_systems/multimodal_understanding/evidence/paper-index.md) | DME、MCPO 与 dNaViT 已建立 canonical Paper、正式资产及双向索引 |
-| `02_model_systems/speculative_decoding` | 20 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 PaPaSpec，覆盖逐层条件化与跨轮并行 |
+| `02_model_systems/speculative_decoding` | 21 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、训练目标与 serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 EDR，覆盖跨轮占用、TD 梯度与共享轨迹离线配对评估 |
 | `03_agentic_workflows/kernel_agents` | 4 | LLM 自动 kernel 生成、Ascend/NPU、test-time scaling | [Paper index](../03_agentic_workflows/kernel_agents/evidence/paper-index.md) | 当前为 Paper note，适合按需补全 |
 
 ## Paper 明细
@@ -193,7 +195,7 @@
 | MCPO: Modality-Contrastive Preference Optimization for Multimodal Chain-of-Thought Compression（MCPO；arXiv:2609.04947v1；别名：Modality-Contrastive Preference Optimization） | 深度精读；版本锁定 v1；官方代码与完整时延环境未披露 | [mcpo](../02_model_systems/multimodal_understanding/papers/mcpo.md) |
 | dNaViT: Discrete Codes are General-Purpose Visual Representations（arXiv:2611.12426v1；别名：Discrete Native-resolution Vision Transformer） | 精读已起草；review/publisher 验证待完成 | [dnavit](../02_model_systems/multimodal_understanding/papers/dnavit.md) |
 
-### Speculative decoding（20）
+### Speculative decoding（21）
 
 | Paper | 状态 | Canonical |
 |---|---|---|
@@ -217,6 +219,7 @@
 | DNeo: Your Parallel Draft Model Needs Better Target Feature Encoding（arXiv:2611.21925v1；MoFA） | 深度精读；解释全连接、逐坐标受限投影与 MoFA 的区别；Table 5 报告训练 TPF，DNeo 内 MoFA/受限投影数值相差约 0.36%（原文称 0.3% 以内）；官方代码未核验；拒绝记忆消融口径有 +0.182/+0.189 TPF 差异 | [dneo](../02_model_systems/speculative_decoding/papers/dneo.md) |
 | DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity（arXiv:2611.34776v1） | 深度精读；目标稀疏 KV 与索引共享、长上下文接受长度/吞吐、消融及官方代码固定 commit | [dfly2](../02_model_systems/speculative_decoding/papers/dfly2.md) |
 | Parallel-Parallel Speculative Decoding（PaPaSpec，arXiv:2611.37439v1） | 精读已建立；发布受阻，18 项原图目视 QA 待完成 | [papaspec](../02_model_systems/speculative_decoding/papers/papaspec.md) |
+| Training Parallel Speculative Draft Models by Directly Minimizing Expected Decoding Rounds（EDR，arXiv:2610.10411v1） | 深度精读；跨轮占用与 TD 梯度；实验仅直接比较 E2E-TV，增益较小 | [edr](../02_model_systems/speculative_decoding/papers/edr.md) |
 
 ### Kernel agents（4）
 
