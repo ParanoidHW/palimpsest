@@ -11,10 +11,10 @@
 
 ## 修订信息
 
-- 当前文档版本：`1.5.1`
-- 当前修订 ID：`rev-spec-evolution-papaspec-20261214`
-- 当前修订时间：`2026-12-14T12:00:00+08:00`
-- 替代版本：`rev-spec-evolution-october-lineage-refresh-20261027` / `1.5.0`
+- 当前文档版本：`1.6.0`
+- 当前修订 ID：`rev-spec-evolution-edr-20261221`
+- 当前修订时间：`2026-12-21T18:15:00+08:00`
+- 替代版本：`rev-spec-evolution-papaspec-20261214` / `1.5.1`
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
 |---|---|---|---|---|---|---|
@@ -26,6 +26,7 @@
 | `rev-spec-evolution-retrace-illustrated-20260903` | `1.4.2` | `2026-09-03T23:00:00+08:00` | explanation clarification | 用流程图、位置映射和门控残差公式解释 ReTrace 如何复用 rejected suffix | ReTrace arXiv `2608.29748` 摘要与机制描述 | minor：不改变证据边界，提升可读性 |
 | `rev-spec-evolution-october-lineage-refresh-20261027` | `1.5.0` | `2026-10-27T21:40:00+08:00` | content-and-lineage update | 纳入 8 月以来已完成 canonical Paper 的最新交付，并新增 2026-10 候选对 DFlash/DSpark 谱系的摘要级识别表 | LibraSpec、Approximate SD、DPara、DLoop、D-Loop、DRelay canonical Paper；arXiv 2026-10 元数据与摘要；`evidence/2026-10-dflash-lineage-scan.md` | material：更新时间线并明确新候选的继承边界，不新增未精读 Paper |
 | `rev-spec-evolution-papaspec-20261214` | `1.5.1` | 2026-12-14 | 补充索引 | 加入 PaPaSpec | arXiv:2611.37439v1 | 补充跨轮并行的资源条件 |
+| `rev-spec-evolution-edr-20261221` | `1.6.0` | 2026-12-21 | 训练目标更新 | 纳入 EDR：把并行/半自回归草稿器的训练目标从块内接受长度推进到跨轮占用与整句期望轮数 | arXiv:2610.10411v1、LaTeX source、官方代码 commit `0a31a87`、Table 2 | material：补充“训练目标如何对齐跨轮期望”的节点；论文只直接比较 E2E-TV，MAL 增量较小 |
 
 PaPaSpec 的 canonical Paper 与图表索引已建立，原图目视 QA 尚未完成，发布状态见 [Paper](../papers/papaspec.md)。
 
@@ -39,9 +40,11 @@ PaPaSpec 的 canonical Paper 与图表索引已建立，原图目视 QA 尚未�
 
 **DNeo** 将并行草稿器的质量提升归因于更保真的目标特征编码与跨轮拒绝记忆：MoFA 沿目标层做逐坐标加权，避免稠密投影造成的残差维混合；草稿器还能跨注意力读取前轮被拒绝位置的目标特征。论文在 Qwen3-4B/H100 的六项基准上报告温度 1、batch 1 均快于 DFlash-2，但温度 0 的知识与聊天任务并非最快，且拒绝记忆消融表有 +0.182/+0.189 TPF 的口径差异。详见 [DNeo 精读](../papers/dneo.md)。
 
+**EDR** 把并行/半自回归草稿器的训练目标写成整句期望解码轮数：用状态 $(n,t)$ 的占用概率加权 EOS 感知的局部拒绝代价，并给出带 stop-gradient 权重的 TD 梯度与共享目标轨迹的离线配对评估器。论文在 Qwen3-4B+DSpark 与 Qwen3-8B+DFly 的九个基准上报告 MAL 一致高于原始草稿器和 E2E-TV，但相对 E2E-TV 的九基准平均增量仅约 +0.017/+0.024 MAL，未报告端到端时延、训练成本或多种子方差；官方 4B 配置为 5 epoch，与论文正文的 1 epoch 不一致。详见 [EDR 精读](../papers/edr.md)。
+
 [SpecPilot](../papers/specpilot.md)（arXiv:2611.02501v1）将投机解码的优化对象从单个草稿器扩展到“部署条件下的整套引擎”：成本模型判定接受长度、权重读取或批处理逐行成本的当前瓶颈，隔离控制器筛选代理补丁。其封闭请求测试在 H100 单请求 DFlash2 上对 stock 为 2.13×、FP8 批处理 DSpark 上为 1.94×；两级验证和宽树在 batch 中可变慢，详见[机制与证据](../papers/specpilot.md)。该工作是系统搜索与部署适配分支，不把整体提升归因于任一单项算法。
 
-[P-EAGLE](../papers/p-eagle.md) · [DFlash](../papers/dflash.md#5-关键结论与技术-claim-证据矩阵) · [D²SD](../papers/d2sd.md#5-关键结论) · [JetSpec](../papers/jetspec.md) · [HyperDFlash](../papers/hyperdflash.md) · [DSpark](../papers/dspark.md#5-关键结论与技术主张证据矩阵) · [DeLS-Spec](../papers/dels-spec.md) · [AngelSpec](../papers/angelspec.md) · [TorchSpec](../papers/torchspec.md) · [AcceptMoE](../papers/acceptmoe.md) · [LibraSpec](../papers/libraspec.md) · [Approximate Speculative Decoding](../papers/approximate-speculative-decoding.md)
+[P-EAGLE](../papers/p-eagle.md) · [DFlash](../papers/dflash.md#5-关键结论与技术-claim-证据矩阵) · [D²SD](../papers/d2sd.md#5-关键结论) · [JetSpec](../papers/jetspec.md) · [HyperDFlash](../papers/hyperdflash.md) · [DSpark](../papers/dspark.md#5-关键结论与技术主张证据矩阵) · [DeLS-Spec](../papers/dels-spec.md) · [AngelSpec](../papers/angelspec.md) · [TorchSpec](../papers/torchspec.md) · [AcceptMoE](../papers/acceptmoe.md) · [LibraSpec](../papers/libraspec.md) · [Approximate Speculative Decoding](../papers/approximate-speculative-decoding.md) · [EDR](../papers/edr.md)
 
 **DPara** 将并行投机解码从“预测某个接受结果”改为“预计算所有接受边界”，在 Qwen3-8B/14B 上报告 3.21×/3.52× 平均加速；其接受长度低于 DSpark，收益主要来自骨干与验证的稳定重叠，详见 [DPara 精读](../papers/dpara.md)。
 
@@ -511,6 +514,7 @@ $$
 | 2026-10 | DLoop | 合并多个 drafting stage，减少 target verification 频率 | [DLoop](../papers/dloop.md) |
 | 2026-10 | D-Loop | 在 diffusion block 内引入 prefix-conditioned suffix regeneration | [D-Loop](../papers/d-loop.md) |
 | 2026-10 | DRelay | 利用 global draft context 修复候选池中的早期选择错误 | [DRelay](../papers/drelay.md) |
+| 2026-10 | EDR | 把训练目标从块内接受长度推进到跨轮占用与整句期望轮数 | [EDR](../papers/edr.md) |
 | 2026-11 | PaPaSpec | 逐层读取验证状态，利用等待时间重复执行草稿中间层 | [PaPaSpec](../papers/papaspec.md#让草稿器逐层读到验证结果) |
 
 对 10 月新提交论文，本轮只做谱系识别，不展开分析。摘要级结果见 [2026-10 DFlash/DSpark 谱系候选识别](../evidence/2026-10-dflash-lineage-scan.md)：DStill、ReAnchor、TreeSpark、DCOCO 分别直接延申 DFlash 或 DSpark；JetSpec++、FlashMap 属于相邻的 block/parallel drafting 发展；Packed-SS、PV-Decoding、SPOT、ORL 等属于 diffusion/self-speculative 或替代路线，当前不并入 DFlash 主线；两篇 acceptance 诊断工作只作为评测背景。

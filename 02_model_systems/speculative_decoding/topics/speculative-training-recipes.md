@@ -18,7 +18,7 @@ canonical: true
 > - 上位汇总：[Foundations and trends](../surveys/foundations-and-trends.md)
 > - 相关文档：[投机草稿模型技术栈与思考](speculative-drafter-stack.md)
 > - 相关规划：[DeepSpec online_train 后续算法与实验规划](deepspec-online-train-followup-planning.md)
-> - HTML 补充页：[投机模型训练 Recipes](../supplements/speculative-training-recipes.html)
+> - HTML 补充页：暂无独立 HTML；以本文 Markdown 为准
 
 ## 1. 这页要回答什么
 
