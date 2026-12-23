@@ -3962,7 +3962,7 @@ body.nav-open {
                       <td><strong>Vime-forge</strong></td>
                       <td>DSV4 的 MTP RL 训练；当前 <code>D=1</code></td>
                       <td>response-masked future-token CE；文档例子是 <code>mtp_logits[i] → token[i+2]</code>；不使用 reward、advantage、PPO ratio 或 KL；<code>mtp_loss_scaling_factor</code> 为唯一权重</td>
-                      <td>RL loss 和 MTP CE 在一次 backward 前合并；当前要求 PP=1、CP=1；当前阶段 MTP rollout / speculative weight sync 不在范围内</td>
+                      <td>RL loss 和 MTP CE 在一次 backward 前合并；当前要求 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mi>P</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>C</mi><mi>P</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>；当前阶段 MTP rollout / speculative weight sync 不在范围内</td>
                     </tr>
                     <tr>
                       <td><strong>NeMo-RL / P2</strong></td>
@@ -3974,7 +3974,7 @@ body.nav-open {
                       <td><strong>TLT / P1</strong></td>
                       <td>外部 EAGLE / HASS / EAGLE-3 类 drafter</td>
                       <td>在长尾 rollout 空闲 GPU 上做异步 spot trainer；Online DataBuffer 缓存 rollout 的 hidden states / input embeddings；one-step offset</td>
-                      <td>不额外占用主 RL 资源；支持抢占；报告超过 1.7× 端到端加速；但 hidden/feature 会 stale，需要版本和背压</td>
+                      <td>不额外占用主 RL 资源；支持抢占；报告超过 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>1.7</mn><mo>&#x000D7;</mo></mrow></math> 端到端加速；但 hidden/feature 会 stale，需要版本和背压</td>
                     </tr>
                     <tr>
                       <td><strong>EfficientRollout / P3</strong></td>
@@ -4023,235 +4023,305 @@ body.nav-open {
                 <h3 class="section-title">同步与异步：四个时钟</h3>
               </div>
               <p class="section-lead">
-                RL 与投机训练的同步程度需要拆成四个时钟。至少要把 rollout policy、learner target、draft 权重和 hidden feature 分开看；否则容易只看到一条 delay。
+                RL 与投机训练的同步程度需要把样本输入、rollout、reward、target train、hidden 传输和 draft train 放在同一条时间线上。A 是同步顺序，B 是异步重叠。
               </p>
 
-              <figure class="figure" id="fig-rl-clocks">
+              <figure class="figure" id="fig-rl-pipeline">
                 <div class="figure-frame">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 900" role="img" aria-labelledby="timelineTitle timelineDesc">
-  <title id="timelineTitle">同步与异步：RL 协训的四个时钟</title>
-  <desc id="timelineDesc">上半部分展示同步路径：target、draft 和 hidden 特征与 learner step 对齐。下半部分展示异步路径：rollout target、learner target、hidden 特征、draft 和长尾 batch 存在 policy lag、feature lag、draft lag 和 batch lag。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1180" role="img" aria-labelledby="pipelineTitle pipelineDesc">
+  <title id="pipelineTitle">RL 协训时间线：从训练样本到 draft train</title>
+  <desc id="pipelineDesc">上半部分是一个同步 step 内的完整流程：训练样本输入、rollout、reward、target train、hidden states 传输、draft train。下半部分是异步流程：多个 step 的 rollout、reward、target train、hidden 传输和 draft train 重叠，标出 policy lag、feature lag、draft lag 和 batch lag。</desc>
   <defs>
-    <marker id="arrowRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="flowArrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#7b877d"/>
+    </marker>
+    <marker id="flowArrowRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#b23a2e"/>
     </marker>
-    <marker id="arrowRedSmall" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#b23a2e"/>
-    </marker>
-    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+    <filter id="panelShadow" x="-10%" y="-10%" width="120%" height="130%">
       <feDropShadow dx="0" dy="4" stdDeviation="8" flood-color="#17211c" flood-opacity="0.06"/>
     </filter>
   </defs>
 
   <style>
     text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; fill: #17211c; }
-    .title { font-size: 27px; font-weight: 800; }
-    .subtitle { font-size: 14px; fill: #5f6b63; }
+    .title { font-size: 28px; font-weight: 800; }
+    .subtitle { font-size: 15px; fill: #5f6b63; }
     .panel { fill: #fffdf7; stroke: #d8cdb9; stroke-width: 1.5; }
-    .panel-title { font-size: 20px; font-weight: 800; }
-    .panel-sub { font-size: 13px; fill: #637064; }
-    .lane-label { font-size: 14px; font-weight: 700; fill: #33493b; }
-    .axis-label { font-size: 12px; fill: #7b877d; font-family: Consolas, "Cascadia Mono", monospace; }
-    .block-text { font-size: 14px; font-weight: 700; fill: #ffffff; }
-    .block-text-dark { font-size: 14px; font-weight: 700; fill: #1c2d24; }
-    .mini-text { font-size: 11px; fill: #5f6b63; }
-    .lag-label { font-size: 13px; font-weight: 800; fill: #b23a2e; }
-    .lag-sub { font-size: 11px; fill: #9a332b; }
-    .badge-text { font-size: 11px; font-weight: 800; fill: #ffffff; }
-    .legend-text { font-size: 12px; fill: #4f5c52; }
-    .clock-legend { font-size: 13px; fill: #4f5c52; }
-    .tick { stroke: #d9cfbd; stroke-width: 1; stroke-dasharray: 4 5; }
-    .sync-note { font-size: 12px; fill: #2f7d4c; font-weight: 700; }
+    .panel-title { font-size: 21px; font-weight: 800; }
+    .panel-sub { font-size: 14px; fill: #637064; }
+    .lane { font-size: 15px; font-weight: 700; fill: #33493b; }
+    .block-main { font-size: 16px; font-weight: 800; fill: #ffffff; }
+    .block-main-small { font-size: 12.5px; font-weight: 800; fill: #ffffff; }
+    .block-sub { font-size: 12px; fill: #f4f1e7; }
+    .block-main-dark { font-size: 16px; font-weight: 800; fill: #1c2d24; }
+    .block-sub-dark { font-size: 12px; fill: #405348; }
+    .axis { font-size: 13px; fill: #7b877d; font-family: Consolas, "Cascadia Mono", monospace; }
+    .legend { font-size: 13px; fill: #4f5c52; }
+    .small { font-size: 12px; fill: #657268; }
+    .small-green { font-size: 13px; font-weight: 700; fill: #2f7d4c; }
+    .badge { font-size: 12px; font-weight: 800; fill: #ffffff; }
+    .lag-text { font-size: 13px; font-weight: 700; fill: #b23a2e; }
   </style>
 
-  <text x="40" y="42" class="title">同步与异步：RL 协训的四个时钟</text>
-  <text x="40" y="68" class="subtitle">横向是 learner step；颜色表示对象；红色括号表示版本或时间差。图按概念绘制，不按真实时间比例。</text>
+  <text x="40" y="42" class="title">RL 协训时间线：从训练样本到 draft train</text>
+  <text x="40" y="70" class="subtitle">横轴是时间，每一行是一个模块；箭头表示数据或权重流向。图以 external drafter 为例，时间不按比例。</text>
 
   <!-- Legend -->
-  <g transform="translate(910, 34)">
-    <rect x="0" y="0" width="550" height="45" rx="12" fill="#f2ead9" stroke="#e1d5c0"/>
-    <rect x="18" y="15" width="14" height="14" rx="3" fill="#1f5f99"/>
-    <text x="40" y="27" class="legend-text">Target θ</text>
-    <rect x="118" y="15" width="14" height="14" rx="3" fill="#b37a1f"/>
-    <text x="140" y="27" class="legend-text">Draft / MTP φ</text>
-    <rect x="264" y="15" width="14" height="14" rx="3" fill="#2f7d4c"/>
-    <text x="286" y="27" class="legend-text">Hidden H</text>
-    <rect x="374" y="15" width="14" height="14" rx="3" fill="#6a4f9a"/>
-    <text x="396" y="27" class="legend-text">Batch</text>
-    <path d="M 458 22 H 492" stroke="#b23a2e" stroke-width="2" marker-start="url(#arrowRedSmall)" marker-end="url(#arrowRedSmall)"/>
-    <text x="500" y="27" class="legend-text">Lag</text>
+  <g transform="translate(830, 70)">
+    <rect x="0" y="0" width="630" height="38" rx="10" fill="#f2ead9" stroke="#e1d5c0"/>
+    <rect x="15" y="12" width="14" height="14" rx="3" fill="#64748b"/>
+    <text x="35" y="24" class="legend">样本</text>
+    <rect x="85" y="12" width="14" height="14" rx="3" fill="#3b82b8"/>
+    <text x="105" y="24" class="legend">Rollout</text>
+    <rect x="178" y="12" width="14" height="14" rx="3" fill="#2e8b7a"/>
+    <text x="198" y="24" class="legend">Reward</text>
+    <rect x="270" y="12" width="14" height="14" rx="3" fill="#1f4e79"/>
+    <text x="290" y="24" class="legend">Target train</text>
+    <rect x="392" y="12" width="14" height="14" rx="3" fill="#2f7d4c"/>
+    <text x="412" y="24" class="legend">Hidden 传输</text>
+    <rect x="510" y="12" width="14" height="14" rx="3" fill="#b37a1f"/>
+    <text x="530" y="24" class="legend">Draft train</text>
   </g>
 
-  <!-- Panel A: synchronous path -->
-  <rect x="40" y="100" width="1420" height="285" rx="18" class="panel" filter="url(#softShadow)"/>
-  <text x="64" y="132" class="panel-title">A · 同步路径</text>
-  <text x="64" y="155" class="panel-sub">Native MTP 或 learner-hidden external：draft / feature 与 learner step 对齐；RL 自身异步时 policy lag 另计。</text>
+  <!-- Panel A: synchronous -->
+  <rect x="40" y="120" width="1420" height="480" rx="18" class="panel" filter="url(#panelShadow)"/>
+  <text x="64" y="155" class="panel-title">A · 同步 external drafter：一个 step 内顺序执行</text>
+  <text x="64" y="180" class="panel-sub">样本进入 rollout；拿到 reward 后做 target train；target forward 产生的 hidden 传给 draft train；draft 更新后进入下一步。</text>
+  <text x="240" y="200" class="axis">step k</text>
+  <text x="1430" y="200" text-anchor="end" class="axis">时间 →</text>
 
-  <!-- A axes -->
+  <!-- A lanes -->
+  <text x="64" y="225" class="lane">样本输入</text>
+  <text x="64" y="275" class="lane">Rollout</text>
+  <text x="64" y="325" class="lane">Reward / advantage</text>
+  <text x="64" y="375" class="lane">Target train</text>
+  <text x="64" y="425" class="lane">Hidden 传输</text>
+  <text x="64" y="475" class="lane">Draft train</text>
+
+  <!-- A blocks -->
   <g>
-    <text x="240" y="181" text-anchor="middle" class="axis-label">t0</text>
-    <text x="570" y="181" text-anchor="middle" class="axis-label">t1</text>
-    <text x="900" y="181" text-anchor="middle" class="axis-label">t2</text>
-    <text x="1230" y="181" text-anchor="middle" class="axis-label">t3</text>
-    <path d="M 240 184 H 1260" stroke="#d8cdb9" stroke-width="1.2"/>
-    <path d="M 240 184 V 340 M 570 184 V 340 M 900 184 V 340 M 1230 184 V 340" class="tick"/>
+    <rect x="240" y="208" width="80" height="44" rx="8" fill="#64748b"/>
+    <foreignObject x="240" y="208" width="80" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:16px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mi>k</mi></msub></mrow></math></div>
+    </foreignObject>
+
+    <rect x="350" y="258" width="360" height="44" rx="8" fill="#3b82b8"/>
+    <foreignObject x="350" y="258" width="360" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>rollout&#x000A0;</mtext><msub><mi>B</mi><mi>k</mi></msub></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>target&#x000A0;</mtext><msub><mi>&#x003B8;</mi><mi>k</mi></msub><mo>&#x000B7;</mo><mtext>draft&#x000A0;</mtext><msub><mi>&#x003D5;</mi><mi>k</mi></msub></mrow></math></div>
+      </div>
+    </foreignObject>
+
+    <rect x="740" y="308" width="80" height="44" rx="8" fill="#2e8b7a"/>
+    <foreignObject x="740" y="308" width="80" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:16px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mi>k</mi></msub><mo>&#x0002F;</mo><msub><mi>A</mi><mi>k</mi></msub></mrow></math></div>
+    </foreignObject>
+
+    <rect x="850" y="358" width="220" height="44" rx="8" fill="#1f4e79"/>
+    <foreignObject x="850" y="358" width="220" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>target&#x000A0;train</mtext></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>k</mi></msub><mo>&#x02192;</mo><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></div>
+      </div>
+    </foreignObject>
+
+    <rect x="1100" y="408" width="100" height="44" rx="8" fill="#2f7d4c"/>
+    <foreignObject x="1100" y="408" width="100" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mi>k</mi></msub></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mo>&#x02192;</mo><mtext>buffer</mtext></mrow></math></div>
+      </div>
+    </foreignObject>
+
+    <rect x="1230" y="458" width="210" height="44" rx="8" fill="#b37a1f"/>
+    <foreignObject x="1230" y="458" width="210" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>draft&#x000A0;train</mtext></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003D5;</mi><mi>k</mi></msub><mo>&#x02192;</mo><msub><mi>&#x003D5;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x000B7;</mo><mtext>publish</mtext></mrow></math></div>
+      </div>
+    </foreignObject>
   </g>
 
-  <!-- A lane labels -->
-  <text x="64" y="216" class="lane-label">Target θ</text>
-  <text x="64" y="254" class="lane-label">Draft / MTP φ</text>
-  <text x="64" y="292" class="lane-label">Hidden H</text>
-  <text x="64" y="330" class="lane-label">Batch</text>
-
-  <!-- A target blocks -->
-  <g>
-    <rect x="250" y="198" width="310" height="26" rx="7" fill="#1f5f99"/>
-    <text x="405" y="216" text-anchor="middle" class="block-text">θ0</text>
-    <rect x="580" y="198" width="310" height="26" rx="7" fill="#3276ad"/>
-    <text x="735" y="216" text-anchor="middle" class="block-text">θ1</text>
-    <rect x="910" y="198" width="310" height="26" rx="7" fill="#4d8dbd"/>
-    <text x="1065" y="216" text-anchor="middle" class="block-text">θ2</text>
-  </g>
-  <!-- A draft blocks -->
-  <g>
-    <rect x="250" y="236" width="310" height="26" rx="7" fill="#b37a1f"/>
-    <text x="405" y="254" text-anchor="middle" class="block-text">φ0</text>
-    <rect x="580" y="236" width="310" height="26" rx="7" fill="#c18c35"/>
-    <text x="735" y="254" text-anchor="middle" class="block-text">φ1</text>
-    <rect x="910" y="236" width="310" height="26" rx="7" fill="#d0a055"/>
-    <text x="1065" y="254" text-anchor="middle" class="block-text">φ2</text>
-  </g>
-  <!-- A hidden blocks -->
-  <g>
-    <rect x="250" y="274" width="310" height="26" rx="7" fill="#e7f1e8" stroke="#2f7d4c"/>
-    <text x="405" y="292" text-anchor="middle" class="block-text-dark">H0</text>
-    <rect x="580" y="274" width="310" height="26" rx="7" fill="#e7f1e8" stroke="#2f7d4c"/>
-    <text x="735" y="292" text-anchor="middle" class="block-text-dark">H1</text>
-    <rect x="910" y="274" width="310" height="26" rx="7" fill="#e7f1e8" stroke="#2f7d4c"/>
-    <text x="1065" y="292" text-anchor="middle" class="block-text-dark">H2</text>
-  </g>
-  <!-- A batch -->
-  <g>
-    <rect x="250" y="312" width="150" height="26" rx="7" fill="#6a4f9a"/>
-    <text x="325" y="330" text-anchor="middle" class="block-text">b0</text>
-    <rect x="580" y="312" width="150" height="26" rx="7" fill="#7c61aa"/>
-    <text x="655" y="330" text-anchor="middle" class="block-text">b1</text>
-    <rect x="910" y="312" width="150" height="26" rx="7" fill="#8d73b8"/>
-    <text x="985" y="330" text-anchor="middle" class="block-text">b2</text>
+  <!-- A flow arrows -->
+  <g fill="none" stroke="#7b877d" stroke-width="1.8">
+    <path d="M 320 225 L 350 275" marker-end="url(#flowArrow)"/>
+    <path d="M 710 275 L 740 325" marker-end="url(#flowArrow)"/>
+    <path d="M 820 325 L 850 375" marker-end="url(#flowArrow)"/>
+    <path d="M 1070 375 L 1100 425" marker-end="url(#flowArrow)"/>
+    <path d="M 1200 425 L 1230 475" marker-end="url(#flowArrow)"/>
   </g>
 
-  <text x="64" y="368" class="sync-note">同步：draft / feature 与 learner step 同版本；不存在额外的 draft lag / feature lag；policy lag 由 RL 异步程度决定。</text>
+  <foreignObject x="64" y="516" width="780" height="30"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;width:100%;height:100%;color:#2f7d4c;font-size:13px;font-weight:700;">下一步 rollout 使用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math> 和 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003D5;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math>；hidden 传输与 draft publish 都在 rollout 重新开始前完成。</div></foreignObject>
+  <text x="64" y="563" class="small">Native MTP：MTP head 位于 target 内，MTP loss 在 target train 中；没有独立的 hidden 传输和 draft train 阶段。</text>
 
-  <!-- Panel B: asynchronous path -->
-  <rect x="40" y="390" width="1420" height="430" rx="18" class="panel" filter="url(#softShadow)"/>
-  <text x="64" y="424" class="panel-title">B · 异步路径（TLT 类 spot trainer）</text>
-  <text x="64" y="447" class="panel-sub">rollout、hidden、draft 和 batch 可以跨多个 learner step；四个时钟同时出现。</text>
+  <!-- Panel B: asynchronous -->
+  <rect x="40" y="630" width="1420" height="510" rx="18" class="panel" filter="url(#panelShadow)"/>
+  <text x="64" y="665" class="panel-title">B · 异步 external drafter：多个 step 重叠</text>
+  <text x="64" y="690" class="panel-sub">rollout 可以提前启动；target train 与 draft train 异步推进；hidden、draft 和目标版本可能落后于当前 learner。</text>
 
-  <!-- B axes -->
+  <!-- B step labels -->
+  <text x="250" y="721" class="axis">step k</text>
+  <text x="650" y="721" class="axis">step k+1</text>
+  <text x="1050" y="721" class="axis">step k+2</text>
+  <text x="1440" y="721" text-anchor="end" class="axis">时间 →</text>
+
+  <!-- B lanes -->
+  <text x="64" y="760" class="lane">样本输入</text>
+  <text x="64" y="810" class="lane">Rollout</text>
+  <text x="64" y="860" class="lane">Reward / advantage</text>
+  <text x="64" y="910" class="lane">Target train</text>
+  <text x="64" y="960" class="lane">Hidden 传输</text>
+  <text x="64" y="1010" class="lane">Draft train</text>
+
+  <!-- B sample blocks -->
   <g>
-    <text x="240" y="479" text-anchor="middle" class="axis-label">t0</text>
-    <text x="510" y="479" text-anchor="middle" class="axis-label">t1</text>
-    <text x="780" y="479" text-anchor="middle" class="axis-label">t2</text>
-    <text x="1050" y="479" text-anchor="middle" class="axis-label">t3</text>
-    <text x="1320" y="479" text-anchor="middle" class="axis-label">t4</text>
-    <path d="M 240 482 H 1360" stroke="#d8cdb9" stroke-width="1.2"/>
-    <path d="M 240 482 V 730 M 510 482 V 730 M 780 482 V 730 M 1050 482 V 730 M 1320 482 V 730" class="tick"/>
+    <rect x="245" y="743" width="50" height="44" rx="8" fill="#64748b"/>
+    <foreignObject x="245" y="743" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mi>k</mi></msub></mrow></math></div>
+    </foreignObject>
+    <rect x="605" y="743" width="50" height="44" rx="8" fill="#7c8796"/>
+    <foreignObject x="605" y="743" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></div>
+    </foreignObject>
+    <rect x="965" y="743" width="50" height="44" rx="8" fill="#939daa"/>
+    <foreignObject x="965" y="743" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>B</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>2</mn></mrow></msub></mrow></math></div>
+    </foreignObject>
   </g>
 
-  <!-- B lane labels -->
-  <text x="64" y="538" class="lane-label">Rollout θ</text>
-  <text x="64" y="578" class="lane-label">Learner θ</text>
-  <text x="64" y="618" class="lane-label">Hidden H</text>
-  <text x="64" y="658" class="lane-label">Draft / MTP φ</text>
-  <text x="64" y="698" class="lane-label">Batch</text>
-
-  <!-- B rollout target -->
+  <!-- B rollout blocks -->
   <g>
-    <rect x="250" y="520" width="520" height="28" rx="7" fill="#79b4d8"/>
-    <text x="510" y="539" text-anchor="middle" class="block-text-dark">θ0（rollout 仍使用）</text>
-    <rect x="790" y="520" width="250" height="28" rx="7" fill="#99c5df"/>
-    <text x="915" y="539" text-anchor="middle" class="block-text-dark">θ1</text>
-    <rect x="1060" y="520" width="250" height="28" rx="7" fill="#b3d3e8"/>
-    <text x="1185" y="539" text-anchor="middle" class="block-text-dark">θ2</text>
+    <rect x="295" y="793" width="460" height="44" rx="8" fill="#3b82b8"/>
+    <foreignObject x="295" y="793" width="460" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>rollout&#x000A0;</mtext><mi>k</mi></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>k</mi></msub><mo>&#x000B7;</mo><msub><mi>&#x003D5;</mi><mi>k</mi></msub></mrow></math></div>
+      </div>
+    </foreignObject>
+
+    <rect x="655" y="793" width="460" height="44" rx="8" fill="#5b9bc7"/>
+    <foreignObject x="655" y="793" width="460" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>rollout&#x000A0;</mtext><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>k</mi></msub><mo>&#x000B7;</mo><msub><mi>&#x003D5;</mi><mi>k</mi></msub><mtext>（提前启动）</mtext></mrow></math></div>
+      </div>
+    </foreignObject>
+
+    <rect x="1015" y="793" width="380" height="44" rx="8" fill="#7eb3d4"/>
+    <foreignObject x="1015" y="793" width="380" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>rollout&#x000A0;</mtext><mi>k</mi><mo>&#x0002B;</mo><mn>2</mn></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x000B7;</mo><msub><mi>&#x003D5;</mi><mi>k</mi></msub><mtext>（draft&#x000A0;尚未更新）</mtext></mrow></math></div>
+      </div>
+    </foreignObject>
   </g>
 
-  <!-- B learner target -->
+  <!-- B reward blocks -->
   <g>
-    <rect x="250" y="560" width="250" height="28" rx="7" fill="#1f5f99"/>
-    <text x="375" y="579" text-anchor="middle" class="block-text">θ0</text>
-    <rect x="520" y="560" width="250" height="28" rx="7" fill="#3276ad"/>
-    <text x="645" y="579" text-anchor="middle" class="block-text">θ1</text>
-    <rect x="790" y="560" width="250" height="28" rx="7" fill="#4d8dbd"/>
-    <text x="915" y="579" text-anchor="middle" class="block-text">θ2</text>
-    <rect x="1060" y="560" width="250" height="28" rx="7" fill="#6ba0c8"/>
-    <text x="1185" y="579" text-anchor="middle" class="block-text">θ3</text>
+    <rect x="755" y="843" width="50" height="44" rx="8" fill="#2e8b7a"/>
+    <foreignObject x="755" y="843" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mi>k</mi></msub></mrow></math></div>
+    </foreignObject>
+    <rect x="1115" y="843" width="50" height="44" rx="8" fill="#4b9c8d"/>
+    <foreignObject x="1115" y="843" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></div>
+    </foreignObject>
+    <rect x="1395" y="843" width="50" height="44" rx="8" fill="#69afa2"/>
+    <foreignObject x="1395" y="843" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>r</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>2</mn></mrow></msub></mrow></math></div>
+    </foreignObject>
   </g>
 
-  <!-- B hidden markers -->
+  <!-- B target train blocks -->
   <g>
-    <circle cx="250" cy="618" r="8" fill="#2f7d4c"/>
-    <circle cx="520" cy="618" r="8" fill="#2f7d4c"/>
-    <circle cx="790" cy="618" r="8" fill="#2f7d4c"/>
-    <circle cx="1060" cy="618" r="8" fill="#2f7d4c"/>
-    <text x="250" y="601" text-anchor="middle" class="mini-text">H0</text>
-    <text x="520" y="601" text-anchor="middle" class="mini-text">H1</text>
-    <text x="790" y="601" text-anchor="middle" class="mini-text">H2</text>
-    <text x="1060" y="601" text-anchor="middle" class="mini-text">H3</text>
+    <rect x="825" y="893" width="150" height="44" rx="8" fill="#1f4e79"/>
+    <foreignObject x="825" y="893" width="150" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>target&#x000A0;</mtext><mi>k</mi></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>k</mi></msub><mo>&#x02192;</mo><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></div>
+      </div>
+    </foreignObject>
+    <rect x="1185" y="893" width="150" height="44" rx="8" fill="#2f628f"/>
+    <foreignObject x="1185" y="893" width="150" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>target&#x000A0;</mtext><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x02192;</mo><msub><mi>&#x003B8;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>2</mn></mrow></msub></mrow></math></div>
+      </div>
+    </foreignObject>
+  </g>
+
+  <!-- B hidden blocks -->
+  <g>
+    <rect x="975" y="943" width="50" height="44" rx="8" fill="#2f7d4c"/>
+    <foreignObject x="975" y="943" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mi>k</mi></msub></mrow></math></div>
+    </foreignObject>
+    <rect x="1335" y="943" width="50" height="44" rx="8" fill="#4b9166"/>
+    <foreignObject x="1335" y="943" width="50" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;color:#ffffff;font-size:12.5px;font-weight:700;text-align:center;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub></mrow></math></div>
+    </foreignObject>
   </g>
 
   <!-- B draft blocks -->
   <g>
-    <rect x="520" y="640" width="250" height="28" rx="7" fill="#b37a1f"/>
-    <text x="645" y="659" text-anchor="middle" class="block-text">train d0 (H0)</text>
-    <rect x="790" y="640" width="250" height="28" rx="7" fill="#c18c35"/>
-    <text x="915" y="659" text-anchor="middle" class="block-text">d1</text>
-    <rect x="1060" y="640" width="250" height="28" rx="7" fill="#d0a055"/>
-    <text x="1185" y="659" text-anchor="middle" class="block-text">d2</text>
+    <rect x="1045" y="993" width="190" height="44" rx="8" fill="#b37a1f"/>
+    <foreignObject x="1045" y="993" width="190" height="44">
+      <div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;color:#ffffff;text-align:center;">
+        <div style="font-size:16px;font-weight:700;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mtext>draft&#x000A0;</mtext><mi>k</mi></mrow></math></div>
+        <div style="font-size:12px;"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003D5;</mi><mi>k</mi></msub><mo>&#x02192;</mo><msub><mi>&#x003D5;</mi><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></msub><mo>&#x000B7;</mo><mtext>publish</mtext></mrow></math></div>
+      </div>
+    </foreignObject>
   </g>
 
-  <!-- B batch -->
+  <!-- B data-flow arrows -->
+  <g fill="none" stroke="#7b877d" stroke-width="1.6">
+    <path d="M 295 760 L 308 793" marker-end="url(#flowArrow)"/>
+    <path d="M 655 760 L 668 793" marker-end="url(#flowArrow)"/>
+    <path d="M 1015 760 L 1028 793" marker-end="url(#flowArrow)"/>
+    <path d="M 755 810 L 755 843" marker-end="url(#flowArrow)"/>
+    <path d="M 1115 810 L 1115 843" marker-end="url(#flowArrow)"/>
+    <path d="M 1395 810 L 1395 843" marker-end="url(#flowArrow)"/>
+    <path d="M 805 860 L 825 893" marker-end="url(#flowArrow)"/>
+    <path d="M 1165 860 L 1185 893" marker-end="url(#flowArrow)"/>
+    <path d="M 975 910 L 990 943" marker-end="url(#flowArrow)"/>
+    <path d="M 1335 910 L 1350 943" marker-end="url(#flowArrow)"/>
+    <path d="M 1025 960 L 1045 993" marker-end="url(#flowArrow)"/>
+    <path d="M 1385 960 L 1405 993" marker-end="url(#flowArrow)"/>
+  </g>
+
+  <!-- B lag markers -->
   <g>
-    <rect x="250" y="680" width="790" height="28" rx="7" fill="#6a4f9a"/>
-    <text x="645" y="699" text-anchor="middle" class="block-text">长尾 rollout b0（跨 t0–t3）</text>
-    <rect x="1060" y="680" width="250" height="28" rx="7" fill="#8970b2"/>
-    <text x="1185" y="699" text-anchor="middle" class="block-text">b1</text>
+    <!-- 1 policy lag: rollout k+1 starts before target k updates -->
+    <path d="M 900 810 V 893" fill="none" stroke="#b23a2e" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#flowArrowRed)" marker-end="url(#flowArrowRed)"/>
+    <circle cx="900" cy="850" r="12" fill="#b23a2e"/>
+    <text x="900" y="854" text-anchor="middle" class="badge">1</text>
+
+    <!-- 2 feature lag: H_k to draft k -->
+    <path d="M 1025 960 L 1045 993" fill="none" stroke="#b23a2e" stroke-width="2.5" marker-end="url(#flowArrowRed)"/>
+    <circle cx="1038" cy="977" r="12" fill="#b23a2e"/>
+    <text x="1038" y="981" text-anchor="middle" class="badge">2</text>
+
+    <!-- 3 draft lag: draft k publishes after rollout k+2 starts -->
+    <path d="M 1235 993 V 810" fill="none" stroke="#b23a2e" stroke-width="2" stroke-dasharray="5 4" marker-start="url(#flowArrowRed)" marker-end="url(#flowArrowRed)"/>
+    <circle cx="1255" cy="860" r="12" fill="#b23a2e"/>
+    <text x="1255" y="864" text-anchor="middle" class="badge">3</text>
+
+    <!-- 4 batch lag: rollout k's long tail delays target k -->
+    <circle cx="430" cy="810" r="12" fill="#b23a2e"/>
+    <text x="430" y="814" text-anchor="middle" class="badge">4</text>
   </g>
 
-  <!-- B policy lag -->
-  <g>
-    <path d="M 780 522 V 558" stroke="#b23a2e" stroke-width="2" stroke-dasharray="4 4" marker-start="url(#arrowRedSmall)" marker-end="url(#arrowRedSmall)"/>
-    <circle cx="780" cy="540" r="11" fill="#b23a2e"/>
-    <text x="780" y="544" text-anchor="middle" class="badge-text">1</text>
-  </g>
-
-  <!-- B feature lag -->
-  <g>
-    <path d="M 250 630 H 520" stroke="#b23a2e" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#arrowRedSmall)"/>
-    <circle cx="385" cy="630" r="11" fill="#b23a2e"/>
-    <text x="385" y="634" text-anchor="middle" class="badge-text">2</text>
-  </g>
-
-  <!-- B draft lag -->
-  <g>
-    <circle cx="780" cy="662" r="11" fill="#b23a2e"/>
-    <text x="780" y="666" text-anchor="middle" class="badge-text">3</text>
-  </g>
-
-  <!-- B batch lag -->
-  <g>
-    <path d="M 250 720 H 1040" stroke="#b23a2e" stroke-width="2" stroke-dasharray="4 4" marker-start="url(#arrowRedSmall)" marker-end="url(#arrowRedSmall)"/>
-    <circle cx="645" cy="720" r="11" fill="#b23a2e"/>
-    <text x="645" y="724" text-anchor="middle" class="badge-text">4</text>
-  </g>
-
-  <text x="64" y="782" class="clock-legend">① Policy lag：rollout θ0 vs learner θ2　　② Feature lag：H0 到 d0 训练</text>
-  <text x="64" y="805" class="clock-legend">③ Draft lag：d0 发布时 target 已到 θ2　　④ Batch lag：长尾 b0 到 t3 才完成</text>
+  <!-- B legend -->
+  <foreignObject x="64" y="1064" width="1330" height="58"><div xmlns="http://www.w3.org/1999/xhtml" style="display:flex;flex-direction:column;justify-content:center;width:100%;height:100%;color:#b23a2e;font-size:12.5px;font-weight:700;line-height:1.55;text-align:left;"><div>① Policy lag：rollout <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>1</mn></mrow></math> 用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003B8;</mi><mi>k</mi></msub></mrow></math> 启动，target <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> 还在训练。</div><div>② Feature lag：<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>H</mi><mi>k</mi></msub></mrow></math> 与 draft <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> 之间；③ Draft lag：rollout <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi><mo>&#x0002B;</mo><mn>2</mn></mrow></math> 仍用 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mi>&#x003D5;</mi><mi>k</mi></msub></mrow></math>，直到 draft <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> 发布；④ Batch lag：长尾 rollout <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math> 推迟 reward / target <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>k</mi></mrow></math>。</div></div></foreignObject>
 </svg>
+
 
                 </div>
                 <figcaption>
                   <span class="fig-label">图 R1</span>
-                  四个时钟的时序示意。A 为同步路径；B 为 TLT 类异步路径：① Policy lag = rollout θ0 与 learner θ2；② Feature lag = H0 到 d0 训练；③ Draft lag = d0 发布时 target 已到 θ2；④ Batch lag = 长尾 b0 到 t3 才完成。图中时间不按比例。
+                  RL 协训时间线（以 external drafter 为例）。A 为同步：一个 step 内依次完成样本输入、rollout、reward、target train、H 传输和 draft train；B 为异步：多个 step 的 rollout、reward、target train、H 传输和 draft train 重叠。① Policy lag：rollout 使用旧 target；② Feature lag：H 到 draft train 的延迟；③ Draft lag：rollout 仍用旧 draft；④ Batch lag：长尾 rollout 推迟 reward / target。时间不按比例。
                 </figcaption>
               </figure>
 
@@ -4342,7 +4412,7 @@ body.nav-open {
 
               <ul class="tight-list">
                 <li><strong>P2 的同步路径</strong>：vLLM 生成 rollout；Megatron 做 policy-loss forward；hidden states 和 logprobs 从同一次 forward 复用，draft loss 走 detach；draft 权重随 policy refit。这样不需要额外的 target forward，也不需要把 response hidden 从 rollout 搬到 learner。</li>
-                <li><strong>P2 的异步结果</strong>：在最大 policy lag L=1/2/4 下，syn spec 的最优 trainer:generator 配比明显向 trainer 偏移；固定 12 节点预算时，最佳 spec 配置比最佳 non-spec 配置最多快约 2×，但 lag 越高收益越低。</li>
+                <li><strong>P2 的异步结果</strong>：在最大 policy lag <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0002F;</mo><mn>4</mn></mrow></math> 下，syn spec 的最优 trainer:generator 配比明显向 trainer 偏移；固定 12 节点预算时，最佳 spec 配置比最佳 non-spec 配置最多快约 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x000D7;</mo></mrow></math>，但 lag 越高收益越低。</li>
                 <li><strong>P1 的异步 spot trainer</strong>：把长尾 rollout 释放的 GPU 用于 drafter 更新；DataBuffer 缓存 hidden states / input embeddings；支持 one-step offset；drafter 可被抢占并异步 checkpoint。它用 stale 特征换资源利用率，不能把 stale feature 当成免费。</li>
                 <li><strong>P2 的在线适应不是总有效</strong>：固定 in-domain draft 已经对齐时，在线 adaptation 反而没有额外收益；弱初始化（如 UltraChat draft）才有提升。它的价值更像“distribution drift 保险”，不是必然的模型改进。</li>
                 <li><strong>Draft 变旧不改变 target 分布</strong>：只要 verifier 是 target，stale draft 主要降低吞吐，不改变 RL 的 sampling distribution；但 feature 版本/权重不同会改变接受长度，进而影响时间与 GPU 配比。</li>
@@ -4480,7 +4550,7 @@ body.nav-open {
               <ul class="tight-list">
                 <li><strong>Acceptance length 不能单独预测 speed。</strong>P2 报告 standalone draft 的 acceptance length 高于 EAGLE-3，但整体 rollout 反而慢；n-gram 同样如此。要看每个 speculation step 的实际成本。</li>
                 <li><strong>MTP rollout 依赖硬件和模型规模。</strong>Verl MTP 文档报告 acceptance 提升约 14%，但在 H20 上整体吞吐没有增加，甚至下降；不能默认“MTP 一定加速”。</li>
-                <li><strong>异步 RL 下要重扫 GPU 配比。</strong>P2 在 Max policy lag L=1/2/4 下，spec 的最优 trainer:generator 配比向 trainer 一侧偏移；固定预算下最佳 spec 配置最多比最佳 AR 快约 2×，但 policy lag 越高，收益越低。</li>
+                <li><strong>异步 RL 下要重扫 GPU 配比。</strong>P2 在 Max policy lag <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>L</mi><mo>&#x0003D;</mo><mn>1</mn><mo>&#x0002F;</mo><mn>2</mn><mo>&#x0002F;</mo><mn>4</mn></mrow></math> 下，spec 的最优 trainer:generator 配比向 trainer 一侧偏移；固定预算下最佳 spec 配置最多比最佳 AR 快约 <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mn>2</mn><mo>&#x000D7;</mo></mrow></math>，但 policy lag 越高，收益越低。</li>
                 <li><strong>在线 adaptation 的收益依赖初始化。</strong>P2 中强 in-domain draft 的在线 adaptation 没有额外收益；弱初始化更有价值。要用 matched rollouts 和相同算力去比。</li>
                 <li><strong>训练效率 ≠ 最终质量。</strong>P2/TLT 提高的是训练吞吐和时间；能否提高最终 target accuracy 不能由系统加速直接推出。标准 verifier-exact SD 不改变目标分布，draft 只影响速度；如果 MTP loss 共享 backbone，才需要额外看主模型质量。</li>
               </ul>
@@ -4498,7 +4568,7 @@ body.nav-open {
               <ul class="tight-list">
                 <li><strong>DeepSpec-NPU 是本仓库的工程材料</strong>：静态 target、producer prefill、Mooncake hidden states、外部 DSpark；不能把它当作 RL 协训已经验证的方案。</li>
                 <li><strong>P1 / P2 / P3 是三种不同系统</strong>：TLT 的异步 spot trainer、NeMo-RL 的同步/异步集成、EfficientRollout 的 self-drafter，目标、硬件、policy 和 draft 类型不同。它们的 speedup 数字不能横向排成统一基准。</li>
-                <li><strong>框架能力在变化</strong>：Verl 的 MTP 训练受 Megatron 路径和模型支持限制；Vime 的 <code>ascend</code> 分支通过 PR #511 支持 NPU 上的外部 EAGLE3/DSpark 在线训练，PR #511 的外部 draft 路径未显式支持/测试 rollout PD 分离（其 “disaggregated” 是 actor 与 rollout 分组）；Vime-forge 当前阶段以 DSV4、D=1、PP=CP=1 为边界，MTP rollout weight sync 尚未覆盖；NeMo-RL 支持三类 draft 和同步/异步，但 native MTP 路径的实验覆盖仍有限。</li>
+                <li><strong>框架能力在变化</strong>：Verl 的 MTP 训练受 Megatron 路径和模型支持限制；Vime 的 <code>ascend</code> 分支通过 PR #511 支持 NPU 上的外部 EAGLE3/DSpark 在线训练，PR #511 的外部 draft 路径未显式支持/测试 rollout PD 分离（其 “disaggregated” 是 actor 与 rollout 分组）；Vime-forge 当前阶段以 DSV4、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math>、<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>P</mi><mi>P</mi><mo>&#x0003D;</mo><mi>C</mi><mi>P</mi><mo>&#x0003D;</mo><mn>1</mn></mrow></math> 为边界，MTP rollout weight sync 尚未覆盖；NeMo-RL 支持三类 draft 和同步/异步，但 native MTP 路径的实验覆盖仍有限。</li>
                 <li><strong>MTP loss 不等于 RL loss</strong>：不把“MTP 训练被纳入 RL 框架”写成“MTP 训练一定提升主模型能力”。现有证据主要支持：MTP/draft 可以作为 RL rollout 加速和可部署副产品，不作为新的 RL 目标。</li>
                 <li><strong>“落盘”要按对象区分</strong>：feature、draft checkpoint、MTP state、target checkpoint、KV/HiCache 的生命周期和恢复方式不同；某一类的落盘策略不能自动推广到另一类。</li>
               </ul>
