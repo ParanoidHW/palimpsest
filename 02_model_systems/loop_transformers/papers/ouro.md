@@ -15,7 +15,7 @@ canonical: true
 
 # Scaling Latent Reasoning via Looped Language Models：用共享层栈把推理深度写进预训练
 
-> 来源：arXiv:2510.25741v6（2026-10-11）；精读修订：`rev-ouro-scaling-law-clarification-20261226` / `1.1.0`；canonical owner：`02_model_systems/loop_transformers/papers/ouro.md`。
+> 来源：arXiv:2510.25741v6（2026-10-11）；精读修订：`rev-ouro-kv-cache-infra-20261226` / `1.2.0`；canonical owner：`02_model_systems/loop_transformers/papers/ouro.md`。
 
 > [!info] 文档关系
 > - 文档类型：Paper
@@ -28,12 +28,13 @@ canonical: true
 
 ## 修订信息
 
-- 当前文档版本：`1.1.0`
-- 当前修订 ID：`rev-ouro-scaling-law-clarification-20261226`
-- 当前修订时间：`2026-12-26T10:56:12+08:00`
+- 当前文档版本：`1.2.0`
+- 当前修订 ID：`rev-ouro-kv-cache-infra-20261226`
+- 当前修订时间：`2026-12-26T11:37:28+08:00`
 
 - 修订历史：`rev-ouro-initial-20261218`（`1.0.0`，`2026-12-18T12:00:00+08:00`，类型 `initial`，无替代修订）。变更：新建 Ouro 单篇精读、41 个原论文图表证据、公式与术语解释、公开代码/检查点核对。原因：用户要求解读并交付 arXiv:2510.25741，并要求本文留在 loop_transformers、只在 Topic 层关联投机推理。依据：arXiv v6 PDF、HF 模型配置与 `modeling_ouro.py`、vLLM v0.26.0 `ouro.py`。影响位置：全文与 41 个原论文图表。对结论影响：none（初始交付）。
 - 修订历史：`rev-ouro-scaling-law-clarification-20261226`（`1.1.0`，`2026-12-26T10:56:12+08:00`，类型 `clarification`，替代 `rev-ouro-initial-20261218 / 1.0.0 / 2d825b83a77f142837d5c947a14839ae4e9ec3c32a7e5473e67a7e4cccc0d92c`）。变更：把 Ouro 精读中的旧译名统一回退为 scaling law；扩写 §3.5，详细解释总损失与逐步损失两个拟合、变量、RQ2/RQ3、小规模扫描设置、$R^2$、异常点、泛化检查与 D.3 的加权近似；同步更新图注/图表清单中的术语。原因：用户指出术语应使用 scaling law 且 §3.5 细节不清。影响位置：§3.5、§5.9、符号表、证据矩阵、图表清单与图注。依据：arXiv v6 Appendix D.2–D.3/E、Figure 15–23。对结论影响：none：只改术语与解释，不改变证据与结论。
+- 修订历史：`rev-ouro-kv-cache-infra-20261226`（`1.2.0`，`2026-12-26T11:37:28+08:00`，类型 `clarification`，替代 `rev-ouro-scaling-law-clarification-20261226 / 1.1.0 / 1c9549128020597c0a3b655d58cadf49a57e076f7728459f2a7df9691d880665`）。变更：扩写 §5.6，区分论文的 prefill/decode 问题拆分、三个候选策略与 Table 14 可行性消融，列出缺失的 attention 读写规则、averaged 定义、prefill/decode 生命周期、paged attention/continuous batching/prefix caching 集成、与 early exit/投机解码的交互、吞吐/数值误差；补充评审重建的策略对照表；扩写 §8.2 的生命周期与系统集成、§7.2 的公开实现缺口，以及 §6/§9 的证据边界与待验证项。原因：用户询问该章节是否有设计思路还是只有实验对比，以及 infra 层 KV cache 如何管理和复用。影响位置：§5.6、§7.2、§8.2、§6、§9。依据：论文 §5.4.2/Table 14、HF `modeling_ouro.py`/vLLM v0.26.0 `ouro.py`。对结论影响：none：明确“策略级消融，不是 infra 设计”的边界，不改变已有数字与结论。
 
 ## 0. 资料、来源与配图索引
 
@@ -501,6 +502,31 @@ Figure 19 显示 $T_m=4$ 时 MMLU 推理上的平均退出分布：约 0.0004（
 
 Table 14 是 KV cache 共享的受控比较。Full（4× cache）为 GSM8K 78.92 / MATH-500 82.40；First-step only 为 18.73 / 8.43（灾难性下降）；Last-step only 为 78.85 / 80.40；Averaged 为 78.73 / 78.52；后三种的内存缩减都是 4.00×。论文的结论是“Last-step 与 Averaged 达到最小性能损失并减少 4× 内存”。按数字看，Last-step 的 GSM8K 只掉 0.07，但 MATH-500 掉 2.00；Averaged 的 GSM8K 掉 0.19、MATH-500 掉 3.88。这个“最小”是相对首步复用的灾难性下降而言，不是“所有任务都无损”。此外，论文明确说预填充阶段四个循环步各需要自己的缓存，复用会让 GSM8K 掉超过 10 分；所以 4× 缩减只适用于解码阶段，不降低预填充的峰值缓存。公开 HF 模型代码仍然按 `current_ut * num_hidden_layers + layer_idx` 分配 4 份缓存，没有实现 Table 14 的共享策略（见 §7）。
 
+**论文的设计思路：有，但只到“策略假设”层。** 论文先把问题拆成两半：prefill（处理 prompt）阶段四个循环步需要各自的 K/V，因为每一步的表示不能被前一步近似，复用会让 GSM8K 掉超过 10 分；decode（逐 token 生成）阶段则“变得可行”，于是提出三个候选策略：只保留第 1 步缓存、只保留第 4 步缓存、保留四步平均缓存。这个思路的假设是：浅层 K/V 不足以替代深层，但末步/平均 K/V 可能足以支持 decode；Table 14 用 GSM8K/MATH-500 准确率检验这个假设。它没有从理论上证明“末步最有信息”，也没有给出“平均”为什么可行；它是先提出候选策略，再用两个 benchmark 做可行性消融。论文这一段的标题是“We investigate strategies to reduce this overhead”，不是“we propose an algorithm”；全文没有 KV cache 共享的算法框、伪代码或附录推导。
+
+**论文没有给出的 infra 细节。** 至少缺以下几层：
+
+1. **写什么、读什么。** last-step only 具体是“所有循环步都读第 4 步缓存，只有第 4 步写入”，还是“第 4 步只读自己的缓存，前面循环步仍用各自缓存（那就不算共享）”？论文的 bullet 只有一句 “Only maintain KV cache from the final (4th) recurrent step”，没有给出 attention 的读写规则。averaged 也没有说明平均是逐元素平均、按循环步加权、按层/头/位置分别平均，还是递归更新。
+2. **当前 token 的临时计算。** 对一个新的解码 token，前 3 个循环步仍需计算自己的 Q/K/V 才能得到第 4 步的隐藏状态；这些 K/V 是只用于当前 token 的临时张量，还是也写入缓存？如果只写第 4 步，前 3 步的 K/V 在生成过程中被丢弃；如果保留，内存就不是 1×。论文没有说明。
+3. **prefill/decode 生命周期。** prefill 阶段四个循环步都要算；如果要得到末步共享的 decode 缓存，prefill 结束后可以丢弃前 3 份，只保留末步 1 份。这样峰值内存仍是 4×，持久 decode 内存是 1×。论文只说 prefill 不能共享，没有说 prefill 后如何丢弃/保留，也没有测“峰值 vs 持久”的区别。
+4. **存储与调度。** 没有 paged attention 的 block table 设计、continuous batching 的请求间隔离、prefix caching、eviction/offload、batch 内不同序列长度、copy-on-write 等。per-loop cache 需要 4 份 block 或一个更大的 cache 维度；last-step/averaged 可以把持久 cache 降到 1 份，但 attention kernel 仍要对每个 token 跑 4 次循环，K/V 的读写路径需要改。
+5. **与早退/可变深度的交互。** 论文的 decode 共享是在“固定跑满 4 步”的假设下测的；如果运行时按 per-token 早退在第 2 步停止，它是否还要写第 4 步缓存？如果没写，后续 token 的共享缓存从哪里来？HF 的实现是跑满 4 步再选，所以能写末步缓存；真正的可变深度调度会破坏这个前提。论文没有讨论。
+6. **吞吐/延迟与数值。** Table 14 只有 GSM8K/MATH-500 准确率和“Memory Reduction 4×”，没有 tokens/s、首 token 延迟、batch 影响、显存带宽、数值误差分布。共享 cache 省的是容量，不是每 token 的 4 次循环计算；如果服务是计算/带宽瓶颈，4× cache 缩减不一定带来 4× 吞吐。训练时每步用自己的 K/V，推理时用末步/平均 K/V，存在 train–inference 分布差异；论文只报了两个 benchmark 的最终分数，没有分析差异随上下文长度/循环步的变化。
+7. **公开实现。** HF `modeling_ouro.py` 与 vLLM v0.26.0 仍按 `num_hidden_layers * total_ut_steps` 分配 4 份缓存（§7.2）；论文没有发布 last-step/averaged 的推理代码。因此 Table 14 是离线准确率 + 缓存因子的实验，不是已经进入公开推理栈的 infra 功能。
+
+**按论文描述重建的策略对照（评审推断，不是论文原表）：**
+
+| 策略 | 持久 cache | 过去 token 由谁读 | 当前 token 写什么 | prefill | GSM8K / MATH-500 | 主要 infra 代价 |
+|---|---|---|---|---|---|---|
+| Full | 4 份 | 第 t 步读第 t 份 | 4 份都写 | 4 份都算 | 78.92 / 82.40 | 4× 缓存 |
+| First-step | 1 份 | 所有步读第 1 份 | 第 1 份 | 至少 4 份（为算末步） | 18.73 / 8.43 | 最简单，但不可用 |
+| Last-step | 1 份 | 所有步读第 4 份 | 第 4 份 | 4 份都算，之后可丢前 3 份 | 78.85 / 80.40 | 需要改 attention 读写；train–inference 差异 |
+| Averaged | 1 份 | 所有步读平均份 | 平均份 | 4 份都算，之后可丢前 3 份 | 78.73 / 78.52 | 需要平均定义/归约 kernel；额外临时计算 |
+
+上表的“读写规则/prefill 后丢弃”是本文按 last-step/averaged 的字面含义重建的，论文没有给出这些细节；Table 14 只给了准确率和内存因子。
+
+**结论：** 论文对 KV cache 共享有**问题分解 + 策略假设 + 小规模消融**，但没有完整的算法/系统设计，也不是 infra 级实现。它证明了“在 decode 阶段，末步/平均 cache 可以在两个 benchmark 上保持接近的准确率并省 4× 持久缓存”，但没有证明“服务系统已经能这样部署”。要把它变成 infra 设计，至少需要给出读写规则、averaged 定义、prefill/decode 生命周期、allocator/paged attention/batching/prefix caching 的集成、与 early exit/投机解码的交互，以及吞吐/延迟/数值误差测量。末步缓存与 Floodgates 的 deep prefix cache 是同一个对象，这为“浅循环草稿读末步缓存”提供了接口，但 Ouro 本身还没有做这一步（见 Topic）。
+
 ### 5.7 参数知识容量与知识操纵
 
 ![Figure 6：左图 Capo 的知识容量（bits/parameter），右图 Mano 的知识操纵准确率](../assets/papers/ouro/fig6-knowledge-capacity-mano-caption.png)
@@ -593,7 +619,7 @@ Figure 23 是循环步泛化：$T_m=4$ 时用 T=1/2/3 拟合，预测 T=4；作�
 | Stage II 门改善准确率—退出轮数折中 | Figure 5（MMLU） | 直接比较（4 种策略） | 支持平均退出轮数 2.5 时约 66% vs 64% | 无墙钟；无种子/置信区间；$k,\gamma$ 未消融 |
 | 4 个循环步是较好的训练深度 | Table 10–13 | 深度扫描 | 支持训练深度附近最佳；外推下降 | 8 步训练不稳定的量化证据不足；无 8 步主模型 |
 | 2.6B 的 24→48 层 upcycling 有效 | Table 8、§4.3.1 | 结果比较 | 支持“可用”；不隔离 upcycling 贡献 | 无 from-scratch 48 层对照；共享 1.4B 训练历史 |
-| 解码阶段 KV cache 4× 缩减 | Table 14 | 受控替换（同一模型不同缓存） | 支持 decode 内存；有精度代价 | MATH-500 掉 2.0/3.9；预填充不适用；公开代码未实现 |
+| 解码阶段 KV cache 4× 缩减 | Table 14 | 受控替换（同一模型不同缓存） | 支持 decode 内存；有精度代价；策略级消融，不是 infra 设计 | MATH-500 掉 2.0/3.9；prefill 仍 4×；averaged 定义/读写规则未给出；无吞吐/延迟；公开代码未实现 |
 | 循环不增加知识容量、增加知识操纵 | Figure 6、Figure 7、Figure 11/12、Table 15 | 合成任务 + MMLU 类别分析 | 小规模/相关性支持 | 1.4B/7.7T 上没有直接容量/操纵测量 |
 | 安全随循环步数改善 | Figure 8 | 单一安全基准（330 条） | 在该基准支持 | 无 over-refusal/效用/对抗 jailbreak；单一 judge |
 | 潜在轨迹比 CoT 更忠实 | Figure 9 | 观察性探针 + 一致性矩阵 | 部分支持（步间变化），不能证明因果忠实 | 无干预；Quora 二分类；与 Qwen3 的轨迹不对称 |
@@ -621,7 +647,7 @@ Figure 23 是循环步泛化：$T_m=4$ 时用 T=1/2/3 拟合，预测 T=4；作�
 
 **发现一：HF 的“早退”是在算完全部循环步之后选择隐状态，不是提前终止。** `OuroModel.forward` 用 `for current_ut in range(self.total_ut_steps)` 跑完所有循环步，收集 `hidden_states_list` 与 `gate_list`；随后 `OuroForCausalLM.forward` 才计算 `stacked_exit_pdf`，并在 `exit_threshold` 下用 `torch.cumsum`/`torch.gather` 选择某个 hidden state 读 logits。也就是说，`early_exit_threshold` 只改变“用哪个 $h^{(t)}$ 输出”，不减少前面已经做完的层评估。默认 `early_exit_threshold=1.0` 时，累计概率只在最后一步达到 1，因此默认配置等价于固定 4 步。这与论文 §3.2/Figure 3 的“推理时提前终止”不是同一件事；论文的早退准确率曲线可以用这个实现做“选择隐状态”的实验，但不能证明 wall-clock 计算节省。vLLM v0.26.0 的 `OuroModel.forward` 同样用 `for current_ut in range(self.total_ut_steps)` 跑满，且没有 early-exit 分支（项目页也说明 vLLM 总是跑满 4 步）。
 
-**发现二：HF 的缓存仍是每循环步一份，没有实现 Table 14 的共享策略。** `OuroModel.forward` 在 `use_cache` 时创建 `UniversalTransformerCache(max_cache_size = num_hidden_layers * total_ut_steps)`；`OuroAttention` 用 `current_ut * num_hidden_layers + layer_idx` 作为缓存层索引；vLLM 也用 `unique_layer_idx = ut_step * total_layers + base_layer_idx`。因此 1.4B 的 4 步缓存是 24×4=96 份层的 KV，而不是 Table 14 的“末步共享 1 份”。Table 14 的 last-step/averaged 策略是论文的实验结论，但在公开 HF/vLLM 实现中没有对应的开关；部署者若要获得 4× 内存缩减，需要自己改推理代码。这个差异不影响 Table 14 的实验本身，但影响“公开实现是否已经可部署”的判断。
+**发现二：HF 的缓存仍是每循环步一份，没有实现 Table 14 的共享策略。** `OuroModel.forward` 在 `use_cache` 时创建 `UniversalTransformerCache(max_cache_size = num_hidden_layers * total_ut_steps)`；`OuroAttention` 用 `current_ut * num_hidden_layers + layer_idx` 作为缓存层索引；vLLM 也用 `unique_layer_idx = ut_step * total_layers + base_layer_idx`。因此 1.4B 的 4 步缓存是 24×4=96 份层的 KV，而不是 Table 14 的“末步共享 1 份”。Table 14 的 last-step/averaged 策略是论文的实验结论，但在公开 HF/vLLM 实现中没有对应的开关；论文也没有给出 allocator/block table/continuous batching/prefix caching 的实现。部署者若要获得 4× 内存缩减，需要自己改推理代码并补上这些系统层设计。这个差异不影响 Table 14 的实验本身，但影响“公开实现是否已经可部署”的判断：Table 14 是策略级可行性消融，不是已交付的 infra。
 
 **发现三：HF 的 `labels` 路径用“加权 logits 的交叉熵”，不等价于 Eq. (4) 的“加权逐步损失”。** `OuroForCausalLM.forward` 在 `labels` 不为空时调用 `compute_expected_logits`：它对每个循环步的 `lm_head(hidden)` 求 logits，按 `stacked_exit_pdf` 加权求和，再对加权后的 logits 做交叉熵。Eq. (4) 是 $\sum_t p_\phi(t)\ell_i^{(t)}$，即“每步先算 NLL，再按退出分布加权”；两者在数学上不同（对数和/和的指数不对易）。官方 7.7T 训练代码没有公开，论文说训练用 `flame`（基于 `torchtitan`），所以无法确认 7.7T 预训练使用的是 Eq. (4) 还是 HF 的 mixture-logits 版本。可以确认的是：**如果有人用公开 HF 代码的 `labels` 路径做继续训练/微调，它优化的不是论文定义的 Stage I 目标**；这会改变梯度与退出分布的行为。这个差异应在复现时显式核对，不应把 HF `labels` 路径当作 Eq. (4) 的实现。
 
@@ -667,6 +693,10 @@ $$
 
 这个表说明两件事。第一，4× 缓存不是小数目：64K 上下文下，1.4B 的 4 步缓存就是 48 GiB，2.6B 是 96 GiB；仅靠 1.4B/2.6B 的权重内存优势，很容易被缓存吃掉。第二，末步共享的 4× 缩减确实重要，但它只作用于 decode；预填充阶段仍需要 4 份（论文说复用首步缓存会让 GSM8K 掉超过 10 分），所以长上下文部署的峰值内存仍然高。公开 HF/vLLM 没有实现末步共享，实际部署会看到 4× 缓存。
 
+**prefill 与 decode 的生命周期。** Table 14 只测 decode 准确率；按 last-step 策略的字面含义（评审推断，论文没有给出实现），prefill 阶段仍要算、存 4 份缓存，才能得到第 4 步的隐藏状态；prefill 结束后可以丢弃前 3 份，只保留末步 1 份给 decode 用。于是同一个请求有两种内存口径：prefill 峰值是 4×（4K 时 1.4B 3 GiB、2.6B 6 GiB；64K 时 48/96 GiB），decode 持久缓存是 1×（4K 时 1.4B 768 MiB、2.6B 1.5 GiB；64K 时 12/24 GiB）。论文没有说明这个“先 4 份、后 1 份”的生命周期；如果系统用 chunked prefill 或 prefix caching，前 3 份缓存可能需要在更长时间内保留或重算，峰值内存与调度会更复杂。
+
+**系统集成缺口。** 在 paged attention 里，per-loop cache 需要 4 份 block 或一个额外的 loop 维度，last-step/averaged 可以把持久 block 降到 1 份；但 attention kernel 仍要对每个 token 跑 4 次循环，读写路径要改。continuous batching 下每个请求的 cache 生命周期、eviction/offload、prefix caching、batch 内不同序列长度、以及“按 per-token 早退的用户请求”与共享缓存的兼容，论文都没有讨论。尤其要注意：如果运行时真的在第 2 步停止某个 token，它不会产生第 4 步 K/V；后续 token 的“末步共享缓存”从哪里来？HF 的实现是跑满 4 步再选隐状态，所以能写末步缓存；真正的可变深度调度会破坏这个前提。这些问题说明 Ouro 的 KV cache 共享是**模型侧的可行性消融**，不是**服务侧的 cache 管理方案**。
+
 ### 8.3 自适应深度的运行时缺口
 
 论文的退出门是 **per-token** 的：每个位置 $i$ 有自己的 $p_\phi(t\mid x_{1:i})$ 和 $t_{\text{exit}}$。在一个 batch 内，不同 token/请求可能在不同循环步退出。要真正节省计算，运行时必须：
@@ -692,7 +722,7 @@ $$
 1. **参数效率与计算效率不是一回事。** Ouro 1.4B/2.6B 的权重内存小，但每 token 层评估是 96/192，4× 循环的计算与 KV 缓存代价必须计入；论文没有 tokens/s/latency 证据。主结果不能读成“同算力下更强”。附录 D.1 甚至显示，在同等条件下标准 Transformer 的平均基准分数更高；这个反例必须与主标题一起读。
 2. **主表不是等数据/等算力比较。** Qwen3-4B/8B 训练 36T token，Ouro 7.7T；Gemma3-4B 4T、Gemma3-12B 12T。Table 7/8 是“各自公开配方”的比较，不是受控实验；“1.4B 匹配 4B”对 Qwen3-4B 是 4 胜 8 负，对 Gemma3-4B 是 10 胜 1 平 1 负，依赖基线。
 3. **早退没有运行时证据。** Figure 5 是平均退出轮数—MMLU 准确率；没有墙钟、吞吐、batch 影响。公开 HF/vLLM 先算满 4 步再选，默认阈值 1.0。Figure 19 的门分布还显示一半以上质量在第 4 步；早退的实际空间取决于阈值/输入。
-4. **KV cache 共享只覆盖 decode。** 预填充不能复用（GSM8K 掉超过 10 分）；Last-step 的 MATH-500 掉 2.0，Averaged 掉 3.9；“4× 缩减”不是无损、不是全阶段、也不是公开实现默认行为。
+4. **KV cache 共享是策略级消融，不是 infra 设计。** 预填充不能复用（GSM8K 掉超过 10 分）；Last-step 的 MATH-500 掉 2.0，Averaged 掉 3.9；“4× 缩减”不是无损、不是全阶段、也不是公开实现默认行为。论文没有给出 last-step/averaged 的 attention 读写规则、averaged 的精确定义、prefill 后丢弃前 3 份的生命周期、paged attention/continuous batching/prefix caching 的集成、与 per-token 早退/投机解码的交互，也没有吞吐/延迟/数值误差测量；公开 HF/vLLM 仍是 4 份 per-loop cache。
 5. **知识容量/操纵证据是小规模合成 + 类别相关。** Capo 约 2 bits/parameter 的结论来自 1M–40M 模型；Mano/multi-hop 是 1024 隐维、2/3/6 层合成任务；MMLU 57 类分析是相关性。没有在 1.4B/2.6B、7.7T 上直接隔离“知识容量”与“知识操纵”。
 6. **scaling law 附录是拟合，不是 7.7T 外推。** 总损失 $R^2=0.9596$，逐步损失 0.795–0.8898（且剔除异常点）；逐步损失的 $R^2$ 随 $T_m$ 增大而下降。Table 18 的模型规模标签（170M/340M/680M/1.3B）与 D.1（53M/134M/374M/778M/1.36B）不一致，论文未解释。
 7. **Stage II 只在 MMLU 上比较。** 没有种子/置信区间；$k=50$、$\gamma=0.005$ 是手设超参，没有敏感性分析；Stage II 的训练成本/是否改变 LM 表示没有完整数字；Figure 5 的“2 个百分点”提升是否跨任务稳定，未知。
@@ -702,6 +732,7 @@ $$
 11. **RL/RLVR 是负结果。** §4.5 的 off-policy 与固定 4 轮 RL 都没有超过 SFT；vLLM/SGLang 的固定执行路径是根因之一。论文没有给出成功的 RL 结果，也没有给出可变深度 RL 的调度方案。
 12. **数据/评测透明度不足。** 论文说 SFT 数据做了 decontamination，但没有给出审计细节；SFT 训练因基础设施问题中断后恢复；Table 3 的数据池大小与实际使用量容易混淆；没有数据消融。
 13. **公开评审/独立复现缺失。** 论文是 arXiv 预印本，无 OpenReview；官方训练代码未公开；HF 权重公开但“research purposes only”；本文没有独立重跑 GPU 训练或推理。
+14. **KV cache 共享的“设计思路”只到策略假设。** 论文有 prefill/decode 的问题拆分、三个候选策略和 Table 14 的可行性消融，但没有算法框、伪代码、附录推导或 allocator/scheduler/kernel 设计；不能把它读成已经完成的 infra 方案。
 
 ### 9.2 待验证清单（按优先级）
 
@@ -709,12 +740,15 @@ $$
 2. **等 FLOPs / 等 token 的受控比较。** 用同一数据配方训练 1.4B×4 与 4B 稠密、2.6B×4 与 8B 稠密，或至少报告每 token 层评估/FLOPs 与训练 token；把“参数效率”和“计算效率”分开。
 3. **全深度监督的直接消融。** 在 1.4B/2.6B 上比较“每步 LM 损失 + 每步 LM 头”与“只在最后一步监督”，看早退门、深度外推和知识操纵是否依赖浅层监督。
 4. **退出门的超参/成本。** 对 $k$、$\gamma$、$\beta$、$q$ 做敏感性与跨任务（GSM8K/MATH/BBH/代码）评估；报告 Stage II 的训练 token/时间与门分布的方差。
-5. **KV cache 共享的泛化。** 在更多任务、更长上下文、Looped Thinking 模型与不同循环步（2/4/8）上验证末步/平均缓存；报告预填充与解码的峰值内存，而不只是解码 cache。
+5. **KV cache 共享的运行时合同与泛化。** 在更多任务、更长上下文、Looped Thinking 模型与不同循环步（2/4/8）上验证末步/平均缓存；给出 last-step/averaged 的 attention 读写规则、averaged 定义、prefill/decode 生命周期、allocator、paged attention、continuous batching、prefix caching、与 early exit 的交互；报告 prefill 峰值与 decode 持久内存、吞吐/延迟、数值误差，而不只是 decode cache 的准确率+内存因子。
 6. **知识容量 vs 操纵的主模型实验。** 在 1.4B/2.6B 上重复 Capo/Mano/多跳的规模化版本，或做“知识密集 vs 推理密集”基准的受控切片；把“2 bits/parameter”结论从 1M–40M 推到 1.4B 级。
 7. **安全—任务权衡。** 在 HEx-PHI 之外加入 over-refusal、有用性、对抗 jailbreak、不同 judge；检查循环 5–8 步的安全提升是否以任务准确率/有用性为代价。
 8. **忠实性的因果实验。** 对潜在轨迹做干预（例如替换/扰动中间隐状态、检查最终答案变化），而不是只做线性探针；对 CoT 与 LoopLM 使用对称的预算与轨迹比较。
 9. **8 步/更深模型的稳定性。** 在 1.4B/2.6B 上解决 8 步的损失尖峰问题（例如梯度裁剪、truncated BPTT、步采样），比较 4/6/8 步的最终主结果。
 10. **与投机解码的组合。** 论文 §7.3 提出浅循环草稿/深循环验证；后续 Floodgates 把它做成了可测量的方法。需要验证：在 Ouro 上，浅循环草稿的接受率、缓存共享与运行时调度能否同时实现；这是 Topic 层面的问题，不是本文的实验结论。
+11. **prefill 的 4× 峰值内存如何降低。** 论文只说 prefill 不能共享；需要评估 chunked prefill、重算、压缩/offload 等方案，并报告 prefill 峰值与吞吐。
+12. **averaged cache 的精确定义与数值行为。** 逐元素平均/加权平均/逐层平均？误差如何随上下文长度、循环步、任务变化？归约 kernel 的成本是多少？
+13. **last-step cache 与 early exit / speculative decoding 的兼容。** 末步缓存就是 deep prefix cache；如果运行时按 per-token 早退少跑循环，末步缓存是否仍存在？浅循环草稿读它时如何与可变深度共存？
 
 ## 10. 与领域知识库的关系
 
