@@ -15,7 +15,7 @@ canonical: true
 
 # Scaling Latent Reasoning via Looped Language Models：用共享层栈把推理深度写进预训练
 
-> 来源：arXiv:2510.25741v6（2026-10-11）；精读修订：`rev-ouro-kv-cache-infra-20261226` / `1.2.0`；canonical owner：`02_model_systems/loop_transformers/papers/ouro.md`。
+> 来源：arXiv:2510.25741v6（2026-10-11）；精读修订：`rev-ouro-averaged-cache-clarification-20261226` / `1.3.0`；canonical owner：`02_model_systems/loop_transformers/papers/ouro.md`。
 
 > [!info] 文档关系
 > - 文档类型：Paper
@@ -28,13 +28,14 @@ canonical: true
 
 ## 修订信息
 
-- 当前文档版本：`1.2.0`
-- 当前修订 ID：`rev-ouro-kv-cache-infra-20261226`
-- 当前修订时间：`2026-12-26T11:37:28+08:00`
+- 当前文档版本：`1.3.0`
+- 当前修订 ID：`rev-ouro-averaged-cache-clarification-20261226`
+- 当前修订时间：`2026-12-26T11:50:00+08:00`
 
 - 修订历史：`rev-ouro-initial-20261218`（`1.0.0`，`2026-12-18T12:00:00+08:00`，类型 `initial`，无替代修订）。变更：新建 Ouro 单篇精读、41 个原论文图表证据、公式与术语解释、公开代码/检查点核对。原因：用户要求解读并交付 arXiv:2510.25741，并要求本文留在 loop_transformers、只在 Topic 层关联投机推理。依据：arXiv v6 PDF、HF 模型配置与 `modeling_ouro.py`、vLLM v0.26.0 `ouro.py`。影响位置：全文与 41 个原论文图表。对结论影响：none（初始交付）。
 - 修订历史：`rev-ouro-scaling-law-clarification-20261226`（`1.1.0`，`2026-12-26T10:56:12+08:00`，类型 `clarification`，替代 `rev-ouro-initial-20261218 / 1.0.0 / 2d825b83a77f142837d5c947a14839ae4e9ec3c32a7e5473e67a7e4cccc0d92c`）。变更：把 Ouro 精读中的旧译名统一回退为 scaling law；扩写 §3.5，详细解释总损失与逐步损失两个拟合、变量、RQ2/RQ3、小规模扫描设置、$R^2$、异常点、泛化检查与 D.3 的加权近似；同步更新图注/图表清单中的术语。原因：用户指出术语应使用 scaling law 且 §3.5 细节不清。影响位置：§3.5、§5.9、符号表、证据矩阵、图表清单与图注。依据：arXiv v6 Appendix D.2–D.3/E、Figure 15–23。对结论影响：none：只改术语与解释，不改变证据与结论。
 - 修订历史：`rev-ouro-kv-cache-infra-20261226`（`1.2.0`，`2026-12-26T11:37:28+08:00`，类型 `clarification`，替代 `rev-ouro-scaling-law-clarification-20261226 / 1.1.0 / 1c9549128020597c0a3b655d58cadf49a57e076f7728459f2a7df9691d880665`）。变更：扩写 §5.6，区分论文的 prefill/decode 问题拆分、三个候选策略与 Table 14 可行性消融，列出缺失的 attention 读写规则、averaged 定义、prefill/decode 生命周期、paged attention/continuous batching/prefix caching 集成、与 early exit/投机解码的交互、吞吐/数值误差；补充评审重建的策略对照表；扩写 §8.2 的生命周期与系统集成、§7.2 的公开实现缺口，以及 §6/§9 的证据边界与待验证项。原因：用户询问该章节是否有设计思路还是只有实验对比，以及 infra 层 KV cache 如何管理和复用。影响位置：§5.6、§7.2、§8.2、§6、§9。依据：论文 §5.4.2/Table 14、HF `modeling_ouro.py`/vLLM v0.26.0 `ouro.py`。对结论影响：none：明确“策略级消融，不是 infra 设计”的边界，不改变已有数字与结论。
+- 修订历史：`rev-ouro-averaged-cache-clarification-20261226`（`1.3.0`，`2026-12-26T11:50:00+08:00`，类型 `clarification`，替代 `rev-ouro-kv-cache-infra-20261226 / 1.2.0 / d90a73a345c2ea2959da81c138677775744835e1f1af96aff8b9b87ac60dfa9a`）。变更：在 §5.6 补充 averaged cache 的读法：沿循环步维度的逐元素算术平均、与 $q_\phi$ 加权平均/平均 hidden state/平均 attention 输出的区别、softmax 非线性、当前 token 临时 K/V 与持久 cache 的区别；强调论文未定义，不能把 averaged 直接等同于平均注意力输出。原因：用户追问“每一步一份 cache，平均 cache 怎么平均”。影响位置：§5.6。依据：论文 §5.4.2/Table 14。对结论影响：none：只补充解释，不改变 Table 14 的数字与“论文未定义 averaged 实现”的判断。
 
 ## 0. 资料、来源与配图索引
 
@@ -513,6 +514,8 @@ Table 14 是 KV cache 共享的受控比较。Full（4× cache）为 GSM8K 78.92
 5. **与早退/可变深度的交互。** 论文的 decode 共享是在“固定跑满 4 步”的假设下测的；如果运行时按 per-token 早退在第 2 步停止，它是否还要写第 4 步缓存？如果没写，后续 token 的共享缓存从哪里来？HF 的实现是跑满 4 步再选，所以能写末步缓存；真正的可变深度调度会破坏这个前提。论文没有讨论。
 6. **吞吐/延迟与数值。** Table 14 只有 GSM8K/MATH-500 准确率和“Memory Reduction 4×”，没有 tokens/s、首 token 延迟、batch 影响、显存带宽、数值误差分布。共享 cache 省的是容量，不是每 token 的 4 次循环计算；如果服务是计算/带宽瓶颈，4× cache 缩减不一定带来 4× 吞吐。训练时每步用自己的 K/V，推理时用末步/平均 K/V，存在 train–inference 分布差异；论文只报了两个 benchmark 的最终分数，没有分析差异随上下文长度/循环步的变化。
 7. **公开实现。** HF `modeling_ouro.py` 与 vLLM v0.26.0 仍按 `num_hidden_layers * total_ut_steps` 分配 4 份缓存（§7.2）；论文没有发布 last-step/averaged 的推理代码。因此 Table 14 是离线准确率 + 缓存因子的实验，不是已经进入公开推理栈的 infra 功能。
+
+**“平均 cache”怎么理解？** 对同一个 token、同一层、同一个 head，四个循环步分别产生 $K^{(1)},\dots,K^{(4)}$ 和 $V^{(1)},\dots,V^{(4)}$；最自然的“平均”是沿循环步维度做逐元素算术平均：$\bar K=\frac{1}{4}\sum_{t=1}^4 K^{(t)}$，$\bar V=\frac{1}{4}\sum_{t=1}^4 V^{(t)}$。这样每个 token/层/头只存一份 $\bar K,\bar V$，持久 cache 从 4 份降到 1 份；当前 token 仍要算 4 份 K/V 再归约，前 3 份可以丢弃。另一种可能是按退出分布 $q_\phi(t\mid x)$ 加权平均，或先平均四个循环步的 hidden state 再投影，或直接平均四个循环步的 attention 输出；这三者与“平均 K/V 张量”不是一回事。论文没有给出公式/伪代码，所以不能确认它用的是哪一种；也不能把 “averaged” 直接等同于“把四个 loop 的 attention 输出平均”。数学上，softmax 是非线性的：先把 K 平均再做 softmax，不等于先做四次 softmax 再平均输出；平均 K/V 只是一个共享 K/V 的近似。Table 14 中 last-step 在 MATH-500 上比 averaged 高 1.88，提示把末步和浅层平均会稀释末步表示，但论文没有做机制分析。
 
 **按论文描述重建的策略对照（评审推断，不是论文原表）：**
 
