@@ -5,8 +5,11 @@
 1. 哪些研究领域/子领域已经有正式 Survey 或 Paper；
 2. 某篇论文是否已经完成 canonical 分析，应当复用、链接或增量更新，而不是重新生成一份。
 
-> 快照日期：2026-12-26。当前共登记 11 个正式 paper domain、119 篇 canonical Paper。
+> 快照日期：2026-12-28。当前共登记 11 个正式 paper domain、120 篇 canonical Paper。
 >
+> 2026-12-28 新增 `02_model_systems/speculative_decoding` 的 FuseSpec（arXiv:2612.37709v1）Paper；冻结目标加行门控 LoRA，在一次前向中融合当前验证与下一轮候选草稿，作者/单位按标题页与脚注核验，六标签、8 张原图 QA、单请求 GB200/FP8 证据边界见该 Paper。
+>
+
 > 2026-12-26 新增 `02_model_systems/loop_transformers` 的 Huginn（arXiv:2502.05171v2；NeurIPS 2025 spotlight camera-ready）Paper；作者/机构按 camera-ready 标题页核验，六标签、37 个图表、论文时代代码与 HF 检查点证据见该 Paper。
 >
 > 2026-12-21 新增 `02_model_systems/speculative_decoding` 的 EDR（arXiv:2610.10411v1）Paper；作者/机构按 PDF 首页核验，六标签与官方代码 commit `0a31a87` 证据见该 Paper。
@@ -52,7 +55,7 @@
 | `02_model_systems/loop_transformers` | 3 | 循环 Transformer 的整栈循环、潜在推理、随机深度、截断反传、自适应深度、KV cache、浅循环多 token 读出、self-speculative 解码与 serving | [Loop Transformers](../02_model_systems/loop_transformers/README.md) | 新建领域；Huginn、Ouro 与 Floodgates 已落盘；跨域关系由 Topic 维护，不并入 speculative_decoding |
 | `02_model_systems/multimodal_generation` | 22 | image/video/audio diffusion、AR/flow、MoT、world model、VAE、cache、稀疏 attention、serving | [Diffusion evolution](../02_model_systems/multimodal_generation/surveys/diffusion-evolution.md) | 新增 MAGI-2 Preview 的 114B/6B Multi-Head LatentMoE 与训练系统解读 |
 | `02_model_systems/multimodal_understanding` | 3 | 多模态统一嵌入、检索、离散视觉表征、视觉推理效率与思维链压缩 | [Paper Index](../02_model_systems/multimodal_understanding/evidence/paper-index.md) | DME、MCPO 与 dNaViT 已建立 canonical Paper、正式资产及双向索引 |
-| `02_model_systems/speculative_decoding` | 21 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、训练目标与 serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 EDR，覆盖跨轮占用、TD 梯度与共享轨迹离线配对评估 |
+| `02_model_systems/speculative_decoding` | 22 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、训练目标、目标前向融合与 serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 FuseSpec，覆盖行门控 LoRA 目标自草拟、融合验证/下一轮草稿、少量候选前缀与单请求吞吐边界 |
 | `03_agentic_workflows/kernel_agents` | 4 | LLM 自动 kernel 生成、Ascend/NPU、test-time scaling | [Paper index](../03_agentic_workflows/kernel_agents/evidence/paper-index.md) | 当前为 Paper note，适合按需补全 |
 
 ## Paper 明细
@@ -198,7 +201,7 @@
 | MCPO: Modality-Contrastive Preference Optimization for Multimodal Chain-of-Thought Compression（MCPO；arXiv:2609.04947v1；别名：Modality-Contrastive Preference Optimization） | 深度精读；版本锁定 v1；官方代码与完整时延环境未披露 | [mcpo](../02_model_systems/multimodal_understanding/papers/mcpo.md) |
 | dNaViT: Discrete Codes are General-Purpose Visual Representations（arXiv:2611.12426v1；别名：Discrete Native-resolution Vision Transformer） | 精读已起草；review/publisher 验证待完成 | [dnavit](../02_model_systems/multimodal_understanding/papers/dnavit.md) |
 
-### Speculative decoding（21）
+### Speculative decoding（22）
 
 | Paper | 状态 | Canonical |
 |---|---|---|
@@ -223,6 +226,7 @@
 | DFly2: Turbocharging Long-Context Speculative Decoding by Sharing the Target's Sparsity（arXiv:2611.34776v1） | 深度精读；目标稀疏 KV 与索引共享、长上下文接受长度/吞吐、消融及官方代码固定 commit | [dfly2](../02_model_systems/speculative_decoding/papers/dfly2.md) |
 | Parallel-Parallel Speculative Decoding（PaPaSpec，arXiv:2611.37439v1） | 精读已建立；发布受阻，18 项原图目视 QA 待完成 | [papaspec](../02_model_systems/speculative_decoding/papers/papaspec.md) |
 | Training Parallel Speculative Draft Models by Directly Minimizing Expected Decoding Rounds（EDR，arXiv:2610.10411v1） | 深度精读；跨轮占用与 TD 梯度；实验仅直接比较 E2E-TV，增益较小 | [edr](../02_model_systems/speculative_decoding/papers/edr.md) |
+| FuseSpec: Draft and Verify in Parallel with a Unified Model for Efficient Self-Speculative Decoding（arXiv:2612.37709v1） | 深度精读；冻结目标加行门控 LoRA；单请求/GB200/FP8 主证据，非贪心验证规则与代码仍受限 | [fusespec](../02_model_systems/speculative_decoding/papers/fusespec.md) |
 
 ### Kernel agents（4）
 
