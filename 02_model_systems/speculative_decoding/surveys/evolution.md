@@ -11,10 +11,10 @@
 
 ## 修订信息
 
-- 当前文档版本：`1.6.0`
-- 当前修订 ID：`rev-spec-evolution-edr-20261221`
-- 当前修订时间：`2026-12-21T18:15:00+08:00`
-- 替代版本：`rev-spec-evolution-papaspec-20261214` / `1.5.1`
+- 当前文档版本：`1.7.0`
+- 当前修订 ID：`rev-spec-evolution-fusespec-20261228`
+- 当前修订时间：`2026-12-28T12:35:00+08:00`
+- 替代版本：`rev-spec-evolution-edr-20261221` / `1.6.0`
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
 |---|---|---|---|---|---|---|
@@ -27,6 +27,7 @@
 | `rev-spec-evolution-october-lineage-refresh-20261027` | `1.5.0` | `2026-10-27T21:40:00+08:00` | content-and-lineage update | 纳入 8 月以来已完成 canonical Paper 的最新交付，并新增 2026-10 候选对 DFlash/DSpark 谱系的摘要级识别表 | LibraSpec、Approximate SD、DPara、DLoop、D-Loop、DRelay canonical Paper；arXiv 2026-10 元数据与摘要；`evidence/2026-10-dflash-lineage-scan.md` | material：更新时间线并明确新候选的继承边界，不新增未精读 Paper |
 | `rev-spec-evolution-papaspec-20261214` | `1.5.1` | 2026-12-14 | 补充索引 | 加入 PaPaSpec | arXiv:2611.37439v1 | 补充跨轮并行的资源条件 |
 | `rev-spec-evolution-edr-20261221` | `1.6.0` | 2026-12-21 | 训练目标更新 | 纳入 EDR：把并行/半自回归草稿器的训练目标从块内接受长度推进到跨轮占用与整句期望轮数 | arXiv:2610.10411v1、LaTeX source、官方代码 commit `0a31a87`、Table 2 | material：补充“训练目标如何对齐跨轮期望”的节点；论文只直接比较 E2E-TV，MAL 增量较小 |
+| `rev-spec-evolution-fusespec-20261228` | `1.7.0` | 2026-12-28 | 执行调度更新 | 纳入 FuseSpec：冻结目标骨架加行门控 LoRA，把当前验证与下一轮候选草稿压进同一次前向，并用少量候选前缀替代全边界枚举 | arXiv:2612.37709v1、Figure 2/8/9、Table 1/2/3/6；官方检查点尚未公开 | material：新增“目标前向内部调度”节点；保留单请求、单 GPU、验证规则与批处理边界 |
 
 PaPaSpec 的 canonical Paper 与图表索引已建立，原图目视 QA 尚未完成，发布状态见 [Paper](../papers/papaspec.md)。
 
@@ -44,7 +45,9 @@ PaPaSpec 的 canonical Paper 与图表索引已建立，原图目视 QA 尚未�
 
 [SpecPilot](../papers/specpilot.md)（arXiv:2611.02501v1）将投机解码的优化对象从单个草稿器扩展到“部署条件下的整套引擎”：成本模型判定接受长度、权重读取或批处理逐行成本的当前瓶颈，隔离控制器筛选代理补丁。其封闭请求测试在 H100 单请求 DFlash2 上对 stock 为 2.13×、FP8 批处理 DSpark 上为 1.94×；两级验证和宽树在 batch 中可变慢，详见[机制与证据](../papers/specpilot.md)。该工作是系统搜索与部署适配分支，不把整体提升归因于任一单项算法。
 
-[P-EAGLE](../papers/p-eagle.md) · [DFlash](../papers/dflash.md#5-关键结论与技术-claim-证据矩阵) · [D²SD](../papers/d2sd.md#5-关键结论) · [JetSpec](../papers/jetspec.md) · [HyperDFlash](../papers/hyperdflash.md) · [DSpark](../papers/dspark.md#5-关键结论与技术主张证据矩阵) · [DeLS-Spec](../papers/dels-spec.md) · [AngelSpec](../papers/angelspec.md) · [TorchSpec](../papers/torchspec.md) · [AcceptMoE](../papers/acceptmoe.md) · [LibraSpec](../papers/libraspec.md) · [Approximate Speculative Decoding](../papers/approximate-speculative-decoding.md) · [EDR](../papers/edr.md)
+**FuseSpec**（arXiv:2612.37709v1）把下一轮草稿的准备提前到当前验证的同一次目标骨架前向：冻结目标加行门控 LoRA，微验证器选少量候选接受前缀，验证行保持因果、草拟行按结构化掩码隔离；精确验证仍决定提交。四个目标、SPEED-Bench 1K–32K 上报告平均吞吐相对同数据 DSpark 高 30–51%，16K 高 46–79%，额外参数少 34–64%；收益集中在单请求、GB200、FP8、并发 1。论文的 85–91% 接受长度提升主要来自串行变体的分母效应，非贪心验证规则、批处理和代码仍待证。详见 [FuseSpec 精读](../papers/fusespec.md) 与 [图表证据](../evidence/fusespec-figure-inventory.md)。
+
+[P-EAGLE](../papers/p-eagle.md) · [DFlash](../papers/dflash.md#5-关键结论与技术-claim-证据矩阵) · [D²SD](../papers/d2sd.md#5-关键结论) · [JetSpec](../papers/jetspec.md) · [HyperDFlash](../papers/hyperdflash.md) · [DSpark](../papers/dspark.md#5-关键结论与技术主张证据矩阵) · [DeLS-Spec](../papers/dels-spec.md) · [AngelSpec](../papers/angelspec.md) · [TorchSpec](../papers/torchspec.md) · [AcceptMoE](../papers/acceptmoe.md) · [LibraSpec](../papers/libraspec.md) · [Approximate Speculative Decoding](../papers/approximate-speculative-decoding.md) · [EDR](../papers/edr.md) · [FuseSpec](../papers/fusespec.md)
 
 **DPara** 将并行投机解码从“预测某个接受结果”改为“预计算所有接受边界”，在 Qwen3-8B/14B 上报告 3.21×/3.52× 平均加速；其接受长度低于 DSpark，收益主要来自骨干与验证的稳定重叠，详见 [DPara 精读](../papers/dpara.md)。
 
@@ -538,6 +541,7 @@ $$
 | 2026 | Adaptive scheduling | BlockPilot, CaDDTree, EntMTP, WhiFlash | 静态 budget 不适配负载 | policy 泛化和在线稳定性 |
 | 2024-2026 | Reject error signal / draft adaptation | OSD, Token Recycling, OnlineSPEC | verification 产生的错误信息未被下一轮充分利用 | 在线更新成本、上下文错配、lossless proposal accounting |
 | 2026 | Rejected-trajectory conditioning | ReTrace | 首个 mismatch 后 rejected suffix 被整体丢弃 | 只验证 DFlash/Qwen3；跨 drafter 和 serving 泛化待证 |
+| 2026 | 目标前向内部融合自投机 | FuseSpec | 目标自草拟的双前向；全接受边界预草拟的平方级行数 | 多请求、显存、非贪心验证规则与公开复现 |
 
 ## 8. 未来趋势判断
 
@@ -647,4 +651,4 @@ $$
 
 ## 正式证据入口
 
-本调研使用的七篇完整精读见上方“精读证据入口”；检索缓存、PDF、源码、渲染页和执行日志仅作为过程材料保存，不作为正式知识链接。
+本调研使用的完整精读见上方“精读证据入口”；检索缓存、PDF、源码、渲染页和执行日志仅作为过程材料保存，不作为正式知识链接。
