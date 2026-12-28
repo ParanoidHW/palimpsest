@@ -15,7 +15,11 @@
     "02_model_systems/speculative_decoding/papers/edr.md": "02_model_systems_speculative_decoding_papers_edr.md.json",
     "02_model_systems/loop_transformers/assets/papers/ouro/fig8-safety-caption.png": "02_model_systems_loop_transformers_assets_papers_ouro_fig8-safety-caption.png.json",
     "02_model_systems/loop_transformers/papers/floodgates.md": "02_model_systems_loop_transformers_papers_floodgates.md.json",
-    "02_model_systems/loop_transformers/papers/huginn.md": "02_model_systems_loop_transformers_papers_huginn.md.json"
+    "02_model_systems/loop_transformers/papers/huginn.md": "02_model_systems_loop_transformers_papers_huginn.md.json",
+    "02_model_systems/speculative_decoding/papers/fusespec.md": "02_model_systems_speculative_decoding_papers_fusespec.md.json",
+    "02_model_systems/loop_transformers/papers/retrofitted-recurrence.md": "02_model_systems_loop_transformers_papers_retrofitted-recurrence.md.json",
+    "02_model_systems/loop_transformers/surveys/loop-transformer-base-models.md": "02_model_systems_loop_transformers_surveys_loop-transformer-base-models.md.json",
+    "02_model_systems/loop_transformers/surveys/large-loop-models.md": "02_model_systems_loop_transformers_surveys_large-loop-models.md.json"
   },
-  "lastUpdated": 1798271074760
+  "lastUpdated": 1798459551886
 }
