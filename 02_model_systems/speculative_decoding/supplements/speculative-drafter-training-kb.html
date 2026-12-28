@@ -4061,6 +4061,7 @@ body.nav-open {
                     <li><strong>树形验证</strong>：多分支候选共享前缀；沙盘举例 Medusa / Hydra / EAGLE。</li>
                     <li><strong>Block Diffusion</strong>：用块扩散思路解决草稿串行问题。</li>
                     <li><strong>Loop Transformer</strong>：循环 / 复用 Transformer block，增加有效深度，作为草稿模型骨架的一种架构选项；浅循环也形成了自投机路径，成本条件见 <a href="#part1-self-speculation">1.6</a>。</li>
+                    <li><strong>自投机（Self-Speculation）</strong>：同一目标模型或其共享层兼任草稿，包括浅深度 / 浅循环、注意力模式切换和融合验证—草拟前向；省掉独立草稿器，但草稿成本回到目标模型，收益受接受长度与成本比约束。见 <a href="#part1-self-speculation">1.6</a>。</li>
                   </ul>
                   <p class="small" style="margin-top:10px;">训练侧重点在于：用 target 的 hidden states 提高 q 与 p 的重合，并在真实序列上连续通过前缀；推理侧则要决定 draft 长度、tree 形状、验证预算与调度，使同一个 q 在真实 serving 中转为接受长度与 TPOT。</p>
                 </article>
