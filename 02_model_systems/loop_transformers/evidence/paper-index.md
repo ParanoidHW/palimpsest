@@ -4,7 +4,7 @@
 > - 文档类型：Evidence
 > - 领域入口：[Loop Transformers README](../README.md)
 > - 对应 Paper：[Huginn](../papers/huginn.md)、[Ouro](../papers/ouro.md)、[Retrofitted Recurrence](../papers/retrofitted-recurrence.md)、[Floodgates](../papers/floodgates.md)
-> - 跨论文综述：[三种基础循环 Transformer 方案对比](../surveys/loop-transformer-base-models.md)
+> - 跨论文综述：[三种基础循环 Transformer 方案对比](../surveys/loop-transformer-base-models.md) · [大规模循环 Transformer 的三种范式](../surveys/large-loop-models.md)
 > - 图表清单：[Figure inventory](figure-inventory.md)
 > - 相关 Topic：[循环 Transformer 与投机推理](../topics/looped-models-and-speculative-decoding.md)
 
@@ -22,6 +22,7 @@
 ## 跨论文综述
 
 - [三种基础循环 Transformer 方案对比](../surveys/loop-transformer-base-models.md)：比较 Ouro、Huginn 与 Retrofitted Recurrence 的循环位置、每步监督、退出方式、计算与缓存、证据与比较方式。综述只比较三篇基础模型，不把 Floodgates 的多词元草稿支线算入。
+- [大规模循环 Transformer 的三种范式](../surveys/large-loop-models.md)：比较 Inkling 2 Mini、GLM-5.4 与 MiMiMo 的原生循环、改造循环和专家共享循环，并把这三种范式与上述三篇基础模型对照。
 
 ## 查重与边界
 

@@ -18,6 +18,7 @@ canonical: true
 > - 文档类型：Survey
 > - 领域入口：[Loop Transformers README](../README.md)
 > - 相关 Paper：[Ouro](../papers/ouro.md) · [Huginn](../papers/huginn.md) · [Retrofitted Recurrence](../papers/retrofitted-recurrence.md)
+> - 相关 Survey：[大规模循环 Transformer 的三种范式](large-loop-models.md)
 > - 证据索引：[Paper index](../evidence/paper-index.md) · [Figure inventory](../evidence/figure-inventory.md)
 > - 相关主题：[循环 Transformer 与投机推理](../topics/looped-models-and-speculative-decoding.md)
 > - 范围说明：本文只比较三篇基础模型论文；Floodgates 的多词元草稿机制不在本文范围。
@@ -26,11 +27,11 @@ canonical: true
 
 ## 修订信息
 
-- 当前文档版本：`1.3.0`
-- 当前修订 ID：`rev-loop-base-models-survey-horizontal-20261228`
-- 当前修订时间：`2026-12-28T19:46:00+08:00`
-- 修订类型：`layout`
-- 前序修订：`rev-loop-base-models-survey-diagrams-20261228` / `1.2.0`
+- 当前文档版本：`1.4.0`
+- 当前修订 ID：`rev-loop-base-models-survey-large-link-20261228`
+- 当前修订时间：`2026-12-28T20:04:00+08:00`
+- 修订类型：`link`
+- 前序修订：`rev-loop-base-models-survey-horizontal-20261228` / `1.3.0`
 - 依据：三篇 canonical Paper 的精读、公式、公开代码与配置核对。本文没有重新检索外部文献，也没有独立重跑训练或推理。
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
@@ -39,6 +40,7 @@ canonical: true
 | `rev-loop-base-models-survey-clarity-20261228` | `1.1.0` | `2026-12-28T19:25:00+08:00` | `clarification` | 补充“层手术、层步、浮点运算次数、批大小、循环课程”等术语；把系统描述改为直接中文说明 | 用户要求不使用黑话、AI 风格表述和不清楚的缩写 | 无：只改术语与表述，不改变比较结论 |
 | `rev-loop-base-models-survey-diagrams-20261228` | `1.2.0` | `2026-12-28T19:31:00+08:00` | `visualization` | 把三张合并图拆成九张按模型分开的 Mermaid 图；为嵌入表、前置段、循环核心段、读出段、语言模型输出头、退出门、适配器和缓存增加颜色；增大字号和节点间距；补充颜色图例 | 用户要求放大示意图、避免挤在一起、按模块类型区分颜色 | 无：只改图形布局与颜色，不改变比较结论 |
 | `rev-loop-base-models-survey-horizontal-20261228` | `1.3.0` | `2026-12-28T19:46:00+08:00` | `layout` | 把九张 Mermaid 图改为横向排布，缩小横向间距以避免纵向跨度过大 | 用户要求改用横向图 | 无：只改图形方向与间距，不改变比较结论 |
+| `rev-loop-base-models-survey-large-link-20261228` | `1.4.0` | `2026-12-28T20:04:00+08:00` | `link` | 在文档关系中加入大规模模型 Survey 的入口 | 新增大规模循环 Transformer 对比 | 无：只加交叉链接，不改变比较结论 |
 
 ## 0. 范围与结论
 
