@@ -5,7 +5,9 @@
 1. 哪些研究领域/子领域已经有正式 Survey 或 Paper；
 2. 某篇论文是否已经完成 canonical 分析，应当复用、链接或增量更新，而不是重新生成一份。
 
-> 快照日期：2026-12-28。当前共登记 11 个正式 paper domain、120 篇 canonical Paper。
+> 快照日期：2026-12-28。当前共登记 11 个正式 paper domain、121 篇 canonical Paper。
+>
+> 2026-12-28 新增 `02_model_systems/loop_transformers` 的 Retrofitted Recurrence（COLM 2026 camera-ready；arXiv:2511.07384v1）Paper；作者/机构按 camera-ready 标题页核验，六标签、46 个已裁剪图表（另 12 个省略）、代码 commit `e21042a6f4708b9f1ad2ca1f767948debe5a9289` 与 HF 配置证据见该 Paper。
 >
 > 2026-12-28 新增 `02_model_systems/speculative_decoding` 的 FuseSpec（arXiv:2612.37709v1）Paper；冻结目标加行门控 LoRA，在一次前向中融合当前验证与下一轮候选草稿，作者/单位按标题页与脚注核验，六标签、8 张原图 QA、单请求 GB200/FP8 证据边界见该 Paper。
 >
@@ -18,9 +20,9 @@
 >
 > 2026-12-15 新增 `02_model_systems/loop_transformers` 领域与 Floodgates Paper；作者/机构按 PDF 首页核验，六标签与代码/检查点证据见该 Paper。
 >
-> 作者机构元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已按 PDF 标题页核验，个人作者 2 人、共同单位 1 个，源文件未标通讯作者；2026-12-26 新增 Huginn 已按 camera-ready 标题页核验，个人作者 9 人、机构编号 1–3、Jonas Geiping 与 Tom Goldstein 共同通信；其余条目沿用原审计范围，不在本次更新中重新认证。
+> 作者机构元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已按 PDF 标题页核验，个人作者 2 人、共同单位 1 个，源文件未标通讯作者；2026-12-26 新增 Huginn 已按 camera-ready 标题页核验，个人作者 9 人、机构编号 1–3、Jonas Geiping 与 Tom Goldstein 共同通信；2026-12-28 新增 Retrofitted Recurrence 已按 camera-ready 标题页核验，个人作者 10 人、机构 8 个、通信作者 Sean McLeish（Avi Schwarzschild 的机构在 camera-ready 为 Carnegie Mellon University）；其余条目沿用原审计范围，不在本次更新中重新认证。
 >
-> Obsidian 元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已加入统一 YAML Properties 与六标签；2026-12-26 新增 Huginn 已加入统一 YAML Properties 与六标签。当前矩阵登记的其余条目沿用原审计状态，不因本次新增重新认证。
+> Obsidian 元数据：2026-12-18 的阶段审计覆盖 91 篇；2026-12-21 新增 EDR 已加入统一 YAML Properties 与六标签；2026-12-26 新增 Huginn 已加入统一 YAML Properties 与六标签；2026-12-28 新增 Retrofitted Recurrence 已加入统一 YAML Properties 与六标签。当前矩阵登记的其余条目沿用原审计状态，不因本次新增重新认证。
 
 ## 使用规则
 
@@ -52,7 +54,7 @@
 | `02_model_systems/diffusion` | 1 | language diffusion 与 AR/diffusion/self-speculative 统一 | [Language diffusion serving](../02_model_systems/diffusion/surveys/language-diffusion-serving.md) | 单篇锚点，可继续扩展 |
 | `02_model_systems/embodied_ai` | 13 | VLA、导航、操作策略、world model、3D/4D perception、数据合成 | [Embodied AI evolution](../02_model_systems/embodied_ai/surveys/embodied-ai-evolution-infra.md) | 核心谱系已覆盖 |
 | `02_model_systems/llm_foundations` | 13 | frontier LLM 架构、规模、Infra、looped reasoning 与 linear-attention system adoption | [2026 H1 model scale](../02_model_systems/llm_foundations/surveys/2026h1-model-scale.md) · [Linear Attention Transformer evolution](../02_model_systems/llm_foundations/surveys/linear-attention-transformer-evolution.md) | 新增 Looped Transformer 推理/潜在思维 canonical Paper；Linear Transformer、RetNet、Mamba、Mamba-2/SSD、GLA、DeltaNet、Gated DeltaNet、Kimi Linear、Mamba-3、Gated DeltaNet-2 已完成独立验收；Kimi K3 复用；taxonomy 独立计入 benchmark lane |
-| `02_model_systems/loop_transformers` | 3 | 循环 Transformer 的整栈循环、潜在推理、随机深度、截断反传、自适应深度、KV cache、浅循环多 token 读出、self-speculative 解码与 serving | [Loop Transformers](../02_model_systems/loop_transformers/README.md) | 新建领域；Huginn、Ouro 与 Floodgates 已落盘；跨域关系由 Topic 维护，不并入 speculative_decoding |
+| `02_model_systems/loop_transformers` | 4 | 循环 Transformer 的整栈循环、潜在推理、随机深度、截断反传、自适应深度、KV cache、预训练模型改造/循环课程、浅循环多 token 读出、self-speculative 解码与 serving | [Loop Transformers](../02_model_systems/loop_transformers/README.md) | 新建领域；Huginn、Ouro、Floodgates 与 Retrofitted Recurrence 已落盘；跨域关系由 Topic 维护，不并入 speculative_decoding |
 | `02_model_systems/multimodal_generation` | 22 | image/video/audio diffusion、AR/flow、MoT、world model、VAE、cache、稀疏 attention、serving | [Diffusion evolution](../02_model_systems/multimodal_generation/surveys/diffusion-evolution.md) | 新增 MAGI-2 Preview 的 114B/6B Multi-Head LatentMoE 与训练系统解读 |
 | `02_model_systems/multimodal_understanding` | 3 | 多模态统一嵌入、检索、离散视觉表征、视觉推理效率与思维链压缩 | [Paper Index](../02_model_systems/multimodal_understanding/evidence/paper-index.md) | DME、MCPO 与 dNaViT 已建立 canonical Paper、正式资产及双向索引 |
 | `02_model_systems/speculative_decoding` | 22 | diffusion draft、tree/parallel drafting、解耦 local correction、验证频率、块内条件化、候选修复、并行草稿特征编码、稀疏目标缓存与索引复用、训练目标、目标前向融合与 serving | [Evolution](../02_model_systems/speculative_decoding/surveys/evolution.md) | 新增 FuseSpec，覆盖行门控 LoRA 目标自草拟、融合验证/下一轮草稿、少量候选前缀与单请求吞吐边界 |
@@ -158,13 +160,14 @@
 | Gated DeltaNet-2（arXiv:2605.22791） | 深度精读；accepted-with-limitations；channel-wise erase/write | [gated-deltanet-2](../02_model_systems/llm_foundations/papers/gated-deltanet-2.md) |
 | Reasoning with Latent Thoughts: On the Power of Looped Transformers（arXiv:2502.17416v1） | 深度精读；accepted-with-limitations；ICLR 2025；OpenReview 403、无官方代码 | [reasoning-with-latent-thoughts](../02_model_systems/llm_foundations/papers/reasoning-with-latent-thoughts.md) |
 
-### Loop transformers（3）
+### Loop transformers（4）
 
 | Paper | 状态 | Canonical |
 |---|---|---|
 | Scaling up Test-Time Compute with Latent Reasoning: A Recurrent Depth Approach（Huginn；arXiv:2502.05171v2；NeurIPS 2025 spotlight） | 深度精读；3.5B/800B；随机深度、截断反传、零样本 KL 退出、KV cache 共享与 1024 步稳定性；camera-ready 52 页 37 图；论文时代代码/HF 静态核对，未独立重跑 GPU；self-speculative 只在 Topic 层关联 | [huginn](../02_model_systems/loop_transformers/papers/huginn.md) |
 | Looped Models are Fast Multi-Token Predictors（Floodgates；arXiv:2611.33896v1） | 深度精读；v1.1.0 已澄清 k/W 语义；官方代码与七个检查点已核验，未独立重跑 GPU | [floodgates](../02_model_systems/loop_transformers/papers/floodgates.md) |
 | Scaling Latent Reasoning via Looped Language Models（Ouro；arXiv:2510.25741v6） | 深度精读；1.4B/2.6B、7.7T token 预训练、自适应深度、KV cache 与知识操纵；HF/vLLM 静态核对，未独立重跑 GPU；用户要求只在 Topic 层关联投机推理 | [ouro](../02_model_systems/loop_transformers/papers/ouro.md) |
+| Teaching Pretrained Language Models to Think Deeper with Retrofitted Recurrence（Retrofitted Recurrence；COLM 2026 camera-ready；arXiv:2511.07384v1） | 深度精读；1B 模型、25–50B token、层手术/循环课程/healing/ETD/多数投票；46 个已裁剪图表（12 个省略）；代码 commit `e21042a6f4708b9f1ad2ca1f767948debe5a9289` 与 HF 配置静态核对，未独立重跑 GPU；不新增 speculation 注册 | [retrofitted-recurrence](../02_model_systems/loop_transformers/papers/retrofitted-recurrence.md) |
 
 ### Multimodal generation（22）
 
