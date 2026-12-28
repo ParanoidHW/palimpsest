@@ -4,6 +4,7 @@
 > - 文档类型：Evidence
 > - 领域入口：[Loop Transformers README](../README.md)
 > - 对应 Paper：[Huginn](../papers/huginn.md)、[Ouro](../papers/ouro.md)、[Retrofitted Recurrence](../papers/retrofitted-recurrence.md)、[Floodgates](../papers/floodgates.md)
+> - 跨论文综述：[三种基础循环 Transformer 方案对比](../surveys/loop-transformer-base-models.md)
 > - 图表清单：[Figure inventory](figure-inventory.md)
 > - 相关 Topic：[循环 Transformer 与投机推理](../topics/looped-models-and-speculative-decoding.md)
 
@@ -17,6 +18,10 @@
 | **Scaling Latent Reasoning via Looped Language Models**（Ouro） | 深度精读 | arXiv:2510.25741v6；HF 模型修订 `574fa66cb8bf5abdc979642d01cf2b79b16bfab1` / `1ed04250da1a9936042725d302e81c8fa2ab5abd`；vLLM v0.26.0 | [papers/ouro.md](../papers/ouro.md) | 1.4B/2.6B 整栈循环 4 次、7.7T token 预训练、熵正则退出门、Stage II 损失改善监督、KV cache 共享与知识操纵证据；用户明确要求只在 Topic 层关联投机推理 |
 | **Teaching Pretrained Language Models to Think Deeper with Retrofitted Recurrence**（Retrofitted Recurrence） | 深度精读 | COLM 2026 camera-ready（2026-08-07，45 页）；arXiv:2511.07384v1（2025-11-10，40 页）；代码 commit `e21042a6f4708b9f1ad2ca1f767948debe5a9289`；HF 集合 | [papers/retrofitted-recurrence.md](../papers/retrofitted-recurrence.md) | 把 1B 预训练稠密模型通过层手术与继续预训练改造成 prelude/recurrent/coda 深度循环模型；循环课程、healing 数据课程、ETD/多数投票/层形状消融；46 个已裁剪图表；不新增投机解码注册 |
 | **Looped Models are Fast Multi-Token Predictors**（Floodgates） | 深度精读 | arXiv:2611.33896v1；官方代码 commit `351b77a66f18b7e0bd1eee1c651e49345e34fe04` | [papers/floodgates.md](../papers/floodgates.md) | 研究循环模型浅循环的多 token 读出头、all-depth training、deep prefix cache 与 self-speculative 解码的系统影响；有公开代码与七个 drafter 检查点 |
+
+## 跨论文综述
+
+- [三种基础循环 Transformer 方案对比](../surveys/loop-transformer-base-models.md)：比较 Ouro、Huginn 与 Retrofitted Recurrence 的循环位置、每步监督、退出方式、计算与缓存、证据与比较方式。综述只比较三篇基础模型，不把 Floodgates 的多词元草稿支线算入。
 
 ## 查重与边界
 
