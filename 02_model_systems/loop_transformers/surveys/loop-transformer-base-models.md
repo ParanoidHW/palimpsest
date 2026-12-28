@@ -26,11 +26,11 @@ canonical: true
 
 ## 修订信息
 
-- 当前文档版本：`1.2.0`
-- 当前修订 ID：`rev-loop-base-models-survey-diagrams-20261228`
-- 当前修订时间：`2026-12-28T19:31:00+08:00`
-- 修订类型：`visualization`
-- 前序修订：`rev-loop-base-models-survey-clarity-20261228` / `1.1.0`
+- 当前文档版本：`1.3.0`
+- 当前修订 ID：`rev-loop-base-models-survey-horizontal-20261228`
+- 当前修订时间：`2026-12-28T19:46:00+08:00`
+- 修订类型：`layout`
+- 前序修订：`rev-loop-base-models-survey-diagrams-20261228` / `1.2.0`
 - 依据：三篇 canonical Paper 的精读、公式、公开代码与配置核对。本文没有重新检索外部文献，也没有独立重跑训练或推理。
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
@@ -38,6 +38,7 @@ canonical: true
 | `rev-loop-base-models-survey-initial-20261228` | `1.0.0` | `2026-12-28T19:20:00+08:00` | `initial` | 新建三篇基础循环 Transformer 的跨论文对比：循环位置、每步监督、退出方式、计算与缓存、证据边界 | [Ouro](../papers/ouro.md)、[Huginn](../papers/huginn.md)、[Retrofitted Recurrence](../papers/retrofitted-recurrence.md) 及其公开代码核对 | 无（初始交付） |
 | `rev-loop-base-models-survey-clarity-20261228` | `1.1.0` | `2026-12-28T19:25:00+08:00` | `clarification` | 补充“层手术、层步、浮点运算次数、批大小、循环课程”等术语；把系统描述改为直接中文说明 | 用户要求不使用黑话、AI 风格表述和不清楚的缩写 | 无：只改术语与表述，不改变比较结论 |
 | `rev-loop-base-models-survey-diagrams-20261228` | `1.2.0` | `2026-12-28T19:31:00+08:00` | `visualization` | 把三张合并图拆成九张按模型分开的 Mermaid 图；为嵌入表、前置段、循环核心段、读出段、语言模型输出头、退出门、适配器和缓存增加颜色；增大字号和节点间距；补充颜色图例 | 用户要求放大示意图、避免挤在一起、按模块类型区分颜色 | 无：只改图形布局与颜色，不改变比较结论 |
+| `rev-loop-base-models-survey-horizontal-20261228` | `1.3.0` | `2026-12-28T19:46:00+08:00` | `layout` | 把九张 Mermaid 图改为横向排布，缩小横向间距以避免纵向跨度过大 | 用户要求改用横向图 | 无：只改图形方向与间距，不改变比较结论 |
 
 ## 0. 范围与结论
 
@@ -103,8 +104,8 @@ canonical: true
 **图 1 Ouro：整组层栈循环 4 次**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
@@ -126,8 +127,8 @@ flowchart TB
 **图 2 Huginn：只循环中间 4 层**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
   classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
@@ -154,8 +155,8 @@ flowchart TB
 **图 3 Retrofitted Recurrence：改造已有模型**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
   classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
@@ -201,8 +202,8 @@ flowchart TB
 **图 4 Ouro 训练**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
   classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
@@ -220,8 +221,8 @@ flowchart TB
 **图 5 Huginn 训练**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
   classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
@@ -234,8 +235,8 @@ flowchart TB
 **图 6 Retrofitted Recurrence 训练**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TB
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
@@ -270,8 +271,8 @@ Ouro 的 2.6B 模型不是从随机初始化直接训练 48 层，而是把 1.4B
 **图 7 Ouro 推理**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TD
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
   classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
@@ -286,8 +287,8 @@ flowchart TD
 **图 8 Huginn 推理**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TD
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
   classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
@@ -302,8 +303,8 @@ flowchart TD
 **图 9 Retrofitted Recurrence 推理**
 
 ```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
-flowchart TD
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 50, 'rankSpacing': 50, 'padding': 10}}}%%
+flowchart LR
   classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
   classDef coda fill:#f3e8ff,stroke:#9333ea,stroke-width:2px,color:#581c87;
   classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
