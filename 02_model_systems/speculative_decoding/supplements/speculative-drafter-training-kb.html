@@ -3860,7 +3860,7 @@ body.nav-open {
                 <div class="figure-frame">
                   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 856" role="img" aria-labelledby="fig12-title fig12-desc">
   <title id="fig12-title">投机技术沙盘：业务诉求、算法层、工程特性与软件栈</title>
-  <desc id="fig12-desc">顶层为 LLM 推理部署与具身场景的低延迟低并发诉求；算法层分为 token-level 投机与 step-level 投机。token-level 包含块并行、lossless SD、树形验证、Block Diffusion 与 Loop Transformer；step-level 整体尚未展开。工程特性包括 Target QA Regen、特征提取与传输管线、训推一致性、验证与调度优化、评测与数据集、特征传输；底层是算子、训练框架与推理框架。</desc>
+  <desc id="fig12-desc">顶层为 LLM 推理部署与具身场景的低延迟低并发诉求；算法层分为 token-level 投机与 step-level 投机。token-level 包含块并行、lossless SD、树形验证、Block Diffusion、Loop Transformer 与自投机（目标模型自身做草稿）；step-level 整体尚未展开。工程特性包括 Target QA Regen、特征提取与传输管线、训推一致性、验证与调度优化、评测与数据集、特征传输；底层是算子、训练框架与推理框架。</desc>
   <defs>
     <marker id="d11-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
       <path d="M0 0L10 5L0 10z" fill="#8da19b"/>
@@ -3914,9 +3914,14 @@ body.nav-open {
     <text x="336" y="358" font-size="14.5" font-weight="700" fill="#173a34">Block Diffusion</text>
     <text x="336" y="381" font-size="11" fill="#687a74">解决草稿串行问题</text>
 
-    <rect x="54" y="414" width="516" height="58" rx="14" fill="#f6fbf9" stroke="#cfe5de"/>
+    <rect x="54" y="414" width="250" height="58" rx="14" fill="#f6fbf9" stroke="#cfe5de"/>
     <text x="70" y="442" font-size="14.5" font-weight="700" fill="#173a34">Loop Transformer</text>
-    <text x="70" y="462" font-size="11" fill="#687a74">循环复用 Transformer block，增加有效深度</text>
+    <text x="70" y="462" font-size="10.5" fill="#687a74">循环复用 block，增加有效深度</text>
+
+    <rect x="320" y="414" width="250" height="58" rx="14" fill="#f6fbf9" stroke="#cfe5de"/>
+    <text x="336" y="434" font-size="14.5" font-weight="700" fill="#173a34">自投机</text>
+    <text x="336" y="453" font-size="10.5" fill="#687a74">目标模型自身做草稿</text>
+    <text x="336" y="468" font-size="10.5" fill="#687a74">浅层 / 浅循环 / 融合前向</text>
 
     <!-- Right: step level -->
     <text x="612" y="198" font-size="17" font-weight="750" fill="#0f4f4a">step-level 投机</text>
@@ -3993,7 +3998,7 @@ body.nav-open {
                 </div>
                 <figcaption>
                   <span class="fig-label">图 1-2</span>
-                  投机技术沙盘。上层是业务场景与诉求，中层是算法分支与工程特性，底层是算子、训练框架与推理框架。token-level 中补充了 Loop Transformer；step-level 整体标注为 unexplored，本页不展开。
+                  投机技术沙盘。上层是业务场景与诉求，中层是算法分支与工程特性，底层是算子、训练框架与推理框架。token-level 中补充了 Loop Transformer 与自投机；step-level 整体标注为 unexplored，本页不展开。
                   <span class="fig-source">据《投机技术沙盘》Excalidraw 重绘，并补充框架示例名称</span>
                 </figcaption>
               </figure>
@@ -4016,7 +4021,7 @@ body.nav-open {
                     <tr>
                       <td><strong>算法层</strong></td>
                       <td>投什么、接受机制是什么？</td>
-                      <td>token-level / step-level；draft-verify 的无损合同</td>
+                      <td>token-level（含独立草稿器与自投机）/ step-level；draft-verify 的无损合同</td>
                     </tr>
                     <tr>
                       <td><strong>工程特性</strong></td>
@@ -4047,7 +4052,7 @@ body.nav-open {
                 <h3 class="section-title">算法层：token-level 与 step-level</h3>
               </div>
               <p class="section-lead">
-                沙盘把算法分为两支：token-level 投机是当前业界主流，也是本页训推闭环的对象；step-level 面向 agentic 超长序列与多轮场景，整体仍属探索性方向，本文不展开。
+                沙盘把算法分为两支：token-level 投机是当前业界主流，也是本页训推闭环的对象，包含独立草稿器与目标模型自投机；step-level 面向 agentic 超长序列与多轮场景，整体仍属探索性方向，本文不展开。
               </p>
 
               <div class="grid grid-2">
