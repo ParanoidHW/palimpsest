@@ -3374,6 +3374,7 @@ body.nav-open {
         <a class="toc-link" href="#part1-algorithm" data-crumb="Part 01 · 1.3 算法谱系"><span class="toc-num">1.3</span><span>算法谱系</span></a>
         <a class="toc-link" href="#part1-contract" data-crumb="Part 01 · 1.4 无损协议"><span class="toc-num">1.4</span><span>无损协议</span></a>
         <a class="toc-link" href="#part1-stack" data-crumb="Part 01 · 1.5 工程与软件栈"><span class="toc-num">1.5</span><span>工程与软件栈</span></a>
+        <a class="toc-link" href="#part1-self-speculation" data-crumb="Part 01 · 1.6 模型自投机"><span class="toc-num">1.6</span><span>模型自投机</span></a>
       </div>
 
       <div class="toc-group" data-tone="amber">
@@ -3652,6 +3653,13 @@ body.nav-open {
             <div>
               <span class="callout-label">RL + 投机协训子页</span>
               <p>RL 后训练中 target 持续更新时，native MTP、外部 drafter、PD 下的 KV / hidden 数据流、同步/异步延迟与落盘问题。<a class="text-button" href="speculative-rl-cotraining.html">打开 RL 协训子页</a></p>
+            </div>
+          </div>
+          <div class="callout blue compact">
+            <div class="callout-icon">S</div>
+            <div>
+              <span class="callout-label">模型自投机 · 1.6</span>
+              <p>目标模型自己做草稿时的提案成本、融合前向、接受长度与低并发收益条件。<a class="text-button" href="#part1-self-speculation">查看 1.6</a></p>
             </div>
           </div>
         </section>
@@ -4052,7 +4060,7 @@ body.nav-open {
                     <li><strong>lossless SD</strong>：draft-verify 的合同，最终分布仍等于 target。</li>
                     <li><strong>树形验证</strong>：多分支候选共享前缀；沙盘举例 Medusa / Hydra / EAGLE。</li>
                     <li><strong>Block Diffusion</strong>：用块扩散思路解决草稿串行问题。</li>
-                    <li><strong>Loop Transformer</strong>：循环 / 复用 Transformer block，增加有效深度，作为草稿模型骨架的一种架构选项。</li>
+                    <li><strong>Loop Transformer</strong>：循环 / 复用 Transformer block，增加有效深度，作为草稿模型骨架的一种架构选项；浅循环也形成了自投机路径，成本条件见 <a href="#part1-self-speculation">1.6</a>。</li>
                   </ul>
                   <p class="small" style="margin-top:10px;">训练侧重点在于：用 target 的 hidden states 提高 q 与 p 的重合，并在真实序列上连续通过前缀；推理侧则要决定 draft 长度、tree 形状、验证预算与调度，使同一个 q 在真实 serving 中转为接受长度与 TPOT。</p>
                 </article>
@@ -4205,6 +4213,102 @@ body.nav-open {
                 从软件栈往上看，草稿模型训练依赖一组可复用的传输、算子与框架能力，远远超出一个孤立训练脚本的范围；推理侧的验证、调度与 KV 管理也在同一个依赖图里。
                 <cite>Part 01 小结</cite>
               </blockquote>
+            </section>
+
+            <section class="section" id="part1-self-speculation">
+              <div class="section-head">
+                <span class="section-num">1.6</span>
+                <h3 class="section-title">模型自投机：提案成本与收益条件</h3>
+              </div>
+              <p class="section-lead">
+                自投机让目标模型自身或其共享层的一部分承担草稿。它省掉独立草稿器的权重和调度，但草稿阶段仍然消耗目标模型的前向；因此它的收益条件比独立小草稿器更严格。
+              </p>
+
+              <div class="formula">
+                <div class="f-label">成本模型 · Self-Speculation</div>
+                <div class="eq">\[
+                  S \approx \frac{A\,C_{\mathrm{AR}}}{C_{\mathrm{draft}}+C_{\mathrm{verify}}},
+                  \qquad
+                  S>1
+                  \iff
+                  A>\frac{C_{\mathrm{draft}}+C_{\mathrm{verify}}}{C_{\mathrm{AR}}}.
+                \]</div>
+                <div class="f-hint">\(C_{\mathrm{AR}}\) 是普通自回归解码一个 token 的实际耗时；\(C_{\mathrm{draft}}\) 和 \(C_{\mathrm{verify}}\) 是草稿与验证阶段的实际耗时；\(A\) 是一轮最终提交的 token 数，若接受前缀为 \(\ell\)，则 \(A=\ell+1\)。所有成本应在同一批量、上下文长度、精度和硬件下测量。</div>
+              </div>
+
+              <p>
+                独立小草稿器的草稿成本通常远小于一次目标前向，稍微多接受几个 token 就可能获得收益。完整模型自投机的草稿和验证各读一次目标权重；当两者都接近一次自回归解码的耗时，门槛约为 \(A>2\)。接受长度低于这个门槛时，自投机不会比普通解码更快。
+              </p>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>形态</th>
+                      <th>草稿成本（以 \(C_{\mathrm{AR}}\) 为单位）</th>
+                      <th>验证成本</th>
+                      <th>近似加速条件</th>
+                      <th>代表</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>独立小草稿器</td>
+                      <td>\(c\ll1\)</td>
+                      <td>约 1</td>
+                      <td>\(A>1+c\)</td>
+                      <td>DFlash / DSpark（对照，不属于自投机）</td>
+                    </tr>
+                    <tr>
+                      <td>串行完整模型自投机</td>
+                      <td>约 1</td>
+                      <td>约 1</td>
+                      <td>\(A>2\)</td>
+                      <td>Nemotron 线性自投机</td>
+                    </tr>
+                    <tr>
+                      <td>浅循环 / 早退自投机</td>
+                      <td>\(\alpha<1\)</td>
+                      <td>约 1</td>
+                      <td>\(A>1+\alpha\)</td>
+                      <td>Floodgates、LayerSkip</td>
+                    </tr>
+                    <tr>
+                      <td>融合自投机</td>
+                      <td>与验证共享一次前向</td>
+                      <td>\(C_{\mathrm{fused}}/C_{\mathrm{AR}}\approx1+\delta\)</td>
+                      <td>\(A>1+\delta\)</td>
+                      <td>FuseSpec</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="grid grid-2" style="margin-top:16px;">
+                <article class="card">
+                  <span class="card-kicker">接受长度 · 必要条件</span>
+                  <h4>更高的接受长度要覆盖草稿成本</h4>
+                  <p>在固定方案、批量和硬件下，成本比大体固定，收益主要来自更高的 \(A\)。自投机没有独立小草稿器的低成本提案；如果接受长度不能覆盖草稿和验证的成本，吞吐不会改善。</p>
+                  <p class="small">Nemotron 的 LoRA 线性模式报告接受长度 6.82，但每轮包含两次完整前向，真实每前向 TPF 为 3.41。FuseSpec 相对串行自投机的接受长度提升 85–91%，其中一部分来自分母从两次前向变成一次；吞吐提升 39–43% 更接近实际收益。</p>
+                </article>
+                <article class="card">
+                  <span class="card-kicker">低并发 · 条件性收益</span>
+                  <h4>目标模型没吃满时，自投机才可能摊销前向成本</h4>
+                  <p>低并发下，单 token 自回归解码往往受权重读取和显存带宽限制。多 token 验证和候选草拟能在一次权重读取窗口中处理更多 token，这是投机收益的一个来源；但自投机的提案也读目标模型，仍要满足 \(A\) 大于成本比。</p>
+                  <p class="small">高并发时，普通批处理已把计算单元填满，额外草稿行、验证行、注意力掩码和缓存管理更容易成为净开销。Nemotron 在高并发转向普通自回归，FuseSpec 的主证据也来自单请求、并发 1；切换点需要按硬件和负载测量。</p>
+                </article>
+              </div>
+
+              <ul class="tight-list" style="margin-top:16px;">
+                <li><strong>FuseSpec</strong>：冻结目标骨干加行门控 LoRA，把验证当前草稿与准备下一轮草稿放进同一前向；相对同数据 DSpark 平均吞吐提高 30–51%，相对串行自投机提高 39–43%。主证据是单请求、GB200、FP8、并发 1；额外适配器仍有 0.37B–0.99B 参数，公开检查点和运行时尚未获得。</li>
+                <li><strong>Nemotron-Labs-Diffusion</strong>：同一组参数在 AR、扩散和自投机之间切换；线性自投机每轮一次扩散草稿加一次因果验证，二次模式为更多接受终点准备草稿。二次模式表观 TPF 更高，但专用注意力和更大输入布局可能降低真实设备吞吐。</li>
+                <li><strong>Floodgates</strong>：循环模型的浅循环加多 token 读出适配器作为草稿，深循环验证；Ouro 1.4B 上 GSM8K / MATH-500 约为 5.48× / 5.54×，单张 A100，草稿适配器约 61M 参数。</li>
+                <li><strong>Huginn / Ouro</strong>：只有“少循环草稿、多循环验证”的设计设想，没有接受率或加速实验，不能当作自投机收益证据。</li>
+              </ul>
+
+              <p class="small">
+                详细跨论文 Topic：<a href="../topics/self-speculation.md">模型自投机：提案成本、接受长度与收益条件</a>；相关精读：[FuseSpec](../papers/fusespec.md)、<a href="../diffusion/papers/nemotron-labs-diffusion.md">Nemotron-Labs-Diffusion</a>、<a href="../loop_transformers/topics/looped-models-and-speculative-decoding.md">循环 Transformer 与投机推理</a>、<a href="../loop_transformers/papers/floodgates.md">Floodgates</a>。
+              </p>
             </section>
 
             <div class="part-next">
