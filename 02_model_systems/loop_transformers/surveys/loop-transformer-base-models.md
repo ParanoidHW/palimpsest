@@ -22,21 +22,22 @@ canonical: true
 > - 相关主题：[循环 Transformer 与投机推理](../topics/looped-models-and-speculative-decoding.md)
 > - 范围说明：本文只比较三篇基础模型论文；Floodgates 的多词元草稿机制不在本文范围。
 >
-> 阅读提示：本文的三张图使用 Mermaid 文本绘制，在 Obsidian 的阅读视图或实时预览中显示。
+> 阅读提示：本文的示意图使用 Mermaid 文本绘制，在 Obsidian 的阅读视图或实时预览中显示。
 
 ## 修订信息
 
-- 当前文档版本：`1.1.0`
-- 当前修订 ID：`rev-loop-base-models-survey-clarity-20261228`
-- 当前修订时间：`2026-12-28T19:25:00+08:00`
-- 修订类型：`clarification`
-- 前序修订：`rev-loop-base-models-survey-initial-20261228` / `1.0.0`
+- 当前文档版本：`1.2.0`
+- 当前修订 ID：`rev-loop-base-models-survey-diagrams-20261228`
+- 当前修订时间：`2026-12-28T19:31:00+08:00`
+- 修订类型：`visualization`
+- 前序修订：`rev-loop-base-models-survey-clarity-20261228` / `1.1.0`
 - 依据：三篇 canonical Paper 的精读、公式、公开代码与配置核对。本文没有重新检索外部文献，也没有独立重跑训练或推理。
 
 | 修订 ID | 文档版本 | 时间 | 类型 | 变更摘要 | 依据 | 对结论影响 |
 |---|---|---|---|---|---|---|
 | `rev-loop-base-models-survey-initial-20261228` | `1.0.0` | `2026-12-28T19:20:00+08:00` | `initial` | 新建三篇基础循环 Transformer 的跨论文对比：循环位置、每步监督、退出方式、计算与缓存、证据边界 | [Ouro](../papers/ouro.md)、[Huginn](../papers/huginn.md)、[Retrofitted Recurrence](../papers/retrofitted-recurrence.md) 及其公开代码核对 | 无（初始交付） |
 | `rev-loop-base-models-survey-clarity-20261228` | `1.1.0` | `2026-12-28T19:25:00+08:00` | `clarification` | 补充“层手术、层步、浮点运算次数、批大小、循环课程”等术语；把系统描述改为直接中文说明 | 用户要求不使用黑话、AI 风格表述和不清楚的缩写 | 无：只改术语与表述，不改变比较结论 |
+| `rev-loop-base-models-survey-diagrams-20261228` | `1.2.0` | `2026-12-28T19:31:00+08:00` | `visualization` | 把三张合并图拆成九张按模型分开的 Mermaid 图；为嵌入表、前置段、循环核心段、读出段、语言模型输出头、退出门、适配器和缓存增加颜色；增大字号和节点间距；补充颜色图例 | 用户要求放大示意图、避免挤在一起、按模块类型区分颜色 | 无：只改图形布局与颜色，不改变比较结论 |
 
 ## 0. 范围与结论
 
@@ -64,6 +65,7 @@ canonical: true
 | 退出阈值 q | Ouro 推理时使用的累计退出概率阈值 | q 越小越早停止；q=1 时通常要到最后一步 |
 | 熵正则项 | 鼓励退出分布保持分散的惩罚项 | 防止所有退出概率集中到最后一个循环步 |
 | 输入特征 e | 前置段输出的、在每个循环步重新注入循环核心段的表示 | Huginn 和改造式循环使用；Ouro 不重复注入 |
+| 随机初始状态 s0 | 第一次循环前从随机分布采样的状态 | Huginn 和改造式循环使用；Ouro 不使用 |
 | 线性适配器 | 把当前状态和输入特征 e 拼接后压回原宽度的线性层 | Huginn 和改造式循环使用 |
 | Ouro 的第一阶段 / 第二阶段 | 第一阶段联合训练语言模型和退出门；第二阶段冻结语言模型，只训练退出门 | 论文称 Stage I / Stage II |
 | 键值缓存（KV cache） | 逐词生成时缓存历史词元的注意力键和值 | 大小随层数、循环展开层数和上下文长度增长 |
@@ -85,52 +87,100 @@ canonical: true
 
 ## 2. 模型结构与循环位置
 
-图 1 是整理图，不是论文原图；它只画出循环对象和输入注入的位置，不画注意力、归一化等细节。
+下面三张图分别画三个模型，避免把三套结构挤在同一张图里。每张图都是整理图，不是论文原图；图中只画模块和主要连线，不画注意力、归一化等细节。颜色按模块类型区分：
+
+| 颜色 | 代表的模块或步骤 |
+|---|---|
+| 蓝色 | Embedding Table（嵌入表） |
+| 绿色 | 前置段（Prelude）、预训练初始化、通用数据恢复 |
+| 橙色 | 循环核心段（Recurrent core）或共享层栈 |
+| 紫色 | 读出段（Coda） |
+| 红色 | 语言模型输出头（LM head）、最终损失 |
+| 黄色 | 退出门（Exit gate）、退出判断、退出门训练 |
+| 青色 | 线性适配器（Adapter） |
+| 灰色 | 输入、输出、输入特征 e、随机初始状态、训练步骤、随机抽取、冻结步骤、键值缓存 |
+
+**图 1 Ouro：整组层栈循环 4 次**
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
 flowchart TB
-  subgraph Ouro["Ouro：整组层栈循环 4 次"]
-    direction LR
-    O1["输入词元"] --> O2["嵌入层"]
-    O2 --> O3["共享层栈第 1 次"]
-    O3 --> O4["隐状态 1"]
-    O4 --> O5["共享层栈第 2 次"]
-    O5 --> O6["隐状态 2"]
-    O6 --> O7["共享层栈第 3 次"]
-    O7 --> O8["隐状态 3"]
-    O8 --> O9["共享层栈第 4 次"]
-    O9 --> O10["隐状态 4"]
-    O4 --> O11["第 1 步输出头"]
-    O6 --> O12["第 2 步输出头"]
-    O8 --> O13["第 3 步输出头"]
-    O10 --> O14["第 4 步输出头"]
-  end
-
-  subgraph Huginn["Huginn：只循环中间 4 层"]
-    direction LR
-    H1["输入词元"] --> H2["前置段 2 层"]
-    H2 --> H3["输入特征 e"]
-    H3 --> H4["线性适配器"]
-    H4 --> H5["循环核心段 4 层"]
-    H5 --> H6["读出段 2 层"]
-    H6 --> H7["输出"]
-    H5 -.->|"循环次数 r，每次重新注入输入特征 e"| H4
-  end
-
-  subgraph Retrofit["Retrofitted Recurrence：改造已有模型"]
-    direction LR
-    R1["已有稠密模型"] --> R2["层手术：保留前置段、循环核心段和读出段"]
-    R2 --> R3["前置段"]
-    R3 --> R4["输入特征 e"]
-    R4 --> R5["线性适配器"]
-    R5 --> R6["循环核心段"]
-    R6 --> R7["读出段"]
-    R7 --> R8["输出"]
-    R6 -.->|"循环次数 num_steps，每次重新注入输入特征 e"| R5
-  end
+  classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
+  classDef cache fill:#e2e8f0,stroke:#475569,stroke-width:2px,color:#1e293b;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  O1["输入词元"]:::data --> O2["Embedding Table<br/>嵌入表"]:::embedding
+  O2 --> O3["共享 Transformer 层栈<br/>循环核心（24 / 48 层）"]:::recurrent
+  O3 --> O4["语言模型输出头<br/>每一步都有"]:::lmhead
+  O3 --> O5["退出门<br/>每一步都有"]:::exitgate
+  O4 --> O6["下一个词元预测"]:::data
+  O5 --> O7["继续 / 停止"]:::data
+  O3 -.->|"同一组权重循环 4 次"| O3
+  O3 -.-> O8["键值缓存<br/>每循环步一份"]:::cache
 ```
 
-图 1 中，只有 Ouro 在每个循环步后面接语言模型输出头；Huginn 和改造式循环只在最终读出段之后使用输出头。Ouro 只在一开始把词元送进层栈；Huginn 和改造式循环在每个循环步都重新注入前置段输出的输入特征 e，因此即使循环很多次，输入条件也不会被完全丢掉。
+图中把语言模型输出头和退出门画成从循环核心分出的读出分支；实际每一步都会产生一份。Ouro 没有独立的前置段和读出段，整个 24/48 层栈都参与循环。
+
+**图 2 Huginn：只循环中间 4 层**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TB
+  classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
+  classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef coda fill:#f3e8ff,stroke:#9333ea,stroke-width:2px,color:#581c87;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef adapter fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#134e4a;
+  classDef cache fill:#e2e8f0,stroke:#475569,stroke-width:2px,color:#1e293b;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  H1["输入词元"]:::data --> H2["Embedding Table<br/>嵌入表"]:::embedding
+  H2 --> H3["前置段（Prelude）<br/>2 层"]:::prelude
+  H3 --> H4["输入特征 e"]:::data
+  H4 --> H5["线性适配器（Adapter）"]:::adapter
+  H6["随机初始状态 s0"]:::data --> H5
+  H5 --> H7["循环核心段（Recurrent core）<br/>4 层"]:::recurrent
+  H7 --> H8["读出段（Coda）<br/>2 层"]:::coda
+  H8 --> H9["语言模型输出头（LM head）"]:::lmhead
+  H9 --> H10["输出"]:::data
+  H7 -.->|"循环 r 次；每次重新注入 e"| H5
+  H7 -.-> H11["键值缓存<br/>按循环展开"]:::cache
+```
+
+核心段执行 r 次，每次把输入特征 e 和当前状态一起送入适配器；读出段只执行一次。
+
+**图 3 Retrofitted Recurrence：改造已有模型**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TB
+  classDef embedding fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#1e3a8a;
+  classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef coda fill:#f3e8ff,stroke:#9333ea,stroke-width:2px,color:#581c87;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef adapter fill:#ccfbf1,stroke:#0f766e,stroke-width:2px,color:#134e4a;
+  classDef cache fill:#e2e8f0,stroke:#475569,stroke-width:2px,color:#1e293b;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  R1["已有稠密模型"]:::data --> R2["层手术：删除中间层"]:::data
+  R2 --> R3["Embedding Table<br/>嵌入表"]:::embedding
+  R3 --> R4["前置段（Prelude）"]:::prelude
+  R4 --> R5["输入特征 e"]:::data
+  R5 --> R6["线性适配器（Adapter）"]:::adapter
+  R7["随机初始状态 s0"]:::data --> R6
+  R6 --> R8["循环核心段（Recurrent core）"]:::recurrent
+  R8 --> R9["读出段（Coda）"]:::coda
+  R9 --> R10["语言模型输出头（LM head）"]:::lmhead
+  R10 --> R11["输出"]:::data
+  R8 -.->|"循环 num_steps 次；每次重新注入 e"| R6
+  R8 -.-> R12["键值缓存<br/>按层步展开"]:::cache
+```
+
+前置段、循环核心段和读出段来自已有模型，中间层被删除；核心段执行 num_steps 次，每次重新注入 e；读出段只执行一次。
+
+三张图合起来看，只有 Ouro 在每个循环步后面接语言模型输出头和退出门；Huginn 和改造式循环只在最终读出段之后使用输出头。Ouro 没有独立的前置段和读出段；它只在一开始把词元送进层栈。Huginn 和改造式循环在每个循环步都重新注入前置段输出的输入特征 e，因此即使循环很多次，输入条件也不会被完全丢掉。
 
 | 项目 | Ouro | Huginn | Retrofitted Recurrence |
 |---|---|---|---|
@@ -146,35 +196,61 @@ flowchart TB
 
 ## 3. 训练流程与监督方式
 
-图 2 是整理图，不是论文原图。它重点画出三种方案在“每一步监督什么、梯度回传到哪一步、是否训练退出头”上的差别。
+下面三张图分别画三个模型的训练流程，颜色约定同第 2 节。每张图都是整理图，不是论文原图。
+
+**图 4 Ouro 训练**
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
 flowchart TB
-  subgraph OuroT["Ouro 的训练流程"]
-    direction LR
-    OT1["同一输入执行 4 个循环步"] --> OT2["每一步计算下一个词元损失和退出概率"]
-    OT2 --> OT3["按退出概率加权各步损失，再加熵正则项"]
-    OT3 --> OT4["联合训练语言模型和退出门"]
-    OT4 --> OT5["冻结语言模型，用相邻步的损失下降训练退出门"]
-  end
-
-  subgraph HuginnT["Huginn 的训练流程"]
-    direction LR
-    HT1["随机抽取循环次数 r"] --> HT2["更早的循环只做前向，最后最多 8 步计算梯度"]
-    HT2 --> HT3["只在最终读出段计算下一个词元损失"]
-  end
-
-  subgraph RetrofitT["Retrofitted Recurrence 的训练流程"]
-    direction LR
-    RT1["从已有模型删层，加入适配器"] --> RT2["用预训练权重初始化"]
-    RT2 --> RT3["可选：先用通用数据恢复，再进入任务数据"]
-    RT3 --> RT4["按课程逐步提高循环次数"]
-    RT4 --> RT5["随机抽取循环次数，只对最后最多 8 步反传"]
-    RT5 --> RT6["只在最终读出段计算下一个词元损失"]
-  end
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  OT1["同一输入执行 4 个循环步"]:::recurrent
+  OT1 --> OT2["每一步计算下一个词元损失"]:::lmhead
+  OT1 --> OT3["每一步计算退出概率"]:::exitgate
+  OT2 --> OT4["按退出概率加权各步损失<br/>再加熵正则项"]:::lmhead
+  OT3 --> OT4
+  OT4 --> OT5["联合训练语言模型和退出门"]:::data
+  OT5 --> OT6["冻结语言模型"]:::data
+  OT6 --> OT7["用相邻步的损失下降<br/>训练退出门"]:::exitgate
 ```
 
-图 2 中，Ouro 的“熵正则项”用来鼓励退出分布保持分散，避免训练早期把所有概率都压到最后一个循环步。Ouro 的第二阶段冻结语言模型，只训练退出门；它的监督信号是相邻循环步的损失下降量，而不是任务准确率。Huginn 和改造式循环没有每一步的输出头，也没有退出监督；它们只要求最终读出段的输出匹配下一个词元。
+**图 5 Huginn 训练**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TB
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  HT1["随机抽取循环次数 r"]:::data
+  HT1 --> HT2["更早的循环只做前向"]:::recurrent
+  HT2 --> HT3["最后最多 8 个循环步计算梯度"]:::recurrent
+  HT3 --> HT4["只在最终读出段<br/>计算下一个词元损失"]:::lmhead
+```
+
+**图 6 Retrofitted Recurrence 训练**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TB
+  classDef prelude fill:#dcfce7,stroke:#16a34a,stroke-width:2px,color:#14532d;
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  RT1["从已有模型删层<br/>加入适配器"]:::data
+  RT1 --> RT2["用预训练权重初始化"]:::prelude
+  RT2 --> RT3["按循环课程<br/>逐步提高循环次数"]:::recurrent
+  RT2 -.->|"可选：通用能力恢复"| RT4["先用通用数据训练"]:::prelude
+  RT4 --> RT3
+  RT3 --> RT5["随机抽取循环次数"]:::recurrent
+  RT5 --> RT6["最后最多 8 步<br/>计算梯度"]:::recurrent
+  RT6 --> RT7["只在最终读出段<br/>计算下一个词元损失"]:::lmhead
+```
+
+图 4–6 中，Ouro 的“熵正则项”用来鼓励退出分布保持分散，避免训练早期把所有概率都压到最后一个循环步。Ouro 的第二阶段冻结语言模型，只训练退出门；它的监督信号是相邻循环步的损失下降量，而不是任务准确率。Huginn 和改造式循环没有每一步的输出头，也没有退出监督；它们只要求最终读出段的输出匹配下一个词元。Huginn 论文写逐条样本抽取循环次数；公开训练代码按小批次同步抽取。
 
 | 对比项 | Ouro | Huginn | Retrofitted Recurrence |
 |---|---|---|---|
@@ -189,24 +265,54 @@ Ouro 的 2.6B 模型不是从随机初始化直接训练 48 层，而是把 1.4B
 
 ## 4. 推理流程与停止条件
 
-图 3 是整理图，不是论文原图。它画出论文定义的退出规则；公开代码是否真的按这个规则提前停止，需要另外看第 5 节。
+下面三张图分别画三个模型的推理流程，颜色约定同第 2 节。每张图都是整理图，不是论文原图；图中画的是论文定义的规则，公开代码是否真的按这个规则提前停止，见第 5 节。
+
+**图 7 Ouro 推理**
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
 flowchart TD
-  S["输入提示"] --> D{"采用哪种模型"}
-  D -->|"Ouro"| O1["每一步都有下一个词元预测和退出概率"]
-  O1 --> O2["计算累计退出概率"]
-  O2 --> O3{"累计退出概率达到或超过阈值 q？"}
-  O3 -->|"否"| O4["继续循环"]
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  O1["输入提示"]:::data --> O2["每一步都有<br/>下一个词元预测和退出概率"]:::lmhead
+  O2 --> O3{"累计退出概率达到阈值 q？"}:::exitgate
+  O3 -->|"否"| O4["继续执行同一组层栈"]:::recurrent
   O4 --> O2
-  O3 -->|"是"| O5["用该步隐状态预测下一个词元"]
-  D -->|"Huginn"| H1["比较相邻两次循环的下一个词元分布"]
-  H1 --> H2{"KL 散度小于阈值？"}
-  H2 -->|"否"| H3["继续循环"]
-  H3 --> H1
-  H2 -->|"是"| H4["停止当前词元的循环"]
-  D -->|"Retrofitted Recurrence"| R1["固定循环次数 num_steps"]
-  R1 --> R2["全部循环完成后由读出段输出"]
+  O3 -->|"是"| O5["用该步隐状态<br/>预测下一个词元"]:::lmhead
+```
+
+**图 8 Huginn 推理**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TD
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef exitgate fill:#fef9c3,stroke:#ca8a04,stroke-width:2px,color:#713f12;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  H1["输入提示"]:::data --> H2["循环核心段执行 r 次"]:::recurrent
+  H2 --> H3["比较相邻两次循环的<br/>下一个词元分布"]:::lmhead
+  H3 --> H4{"KL 散度小于阈值？"}:::exitgate
+  H4 -->|"否"| H2
+  H4 -->|"是"| H5["停止当前词元的循环"]:::exitgate
+```
+
+**图 9 Retrofitted Recurrence 推理**
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'fontSize': '18px'}, 'flowchart': {'useMaxWidth': false, 'nodeSpacing': 70, 'rankSpacing': 90, 'padding': 15}}}%%
+flowchart TD
+  classDef recurrent fill:#ffedd5,stroke:#ea580c,stroke-width:2px,color:#7c2d12;
+  classDef coda fill:#f3e8ff,stroke:#9333ea,stroke-width:2px,color:#581c87;
+  classDef lmhead fill:#fee2e2,stroke:#dc2626,stroke-width:2px,color:#7f1d1d;
+  classDef data fill:#f1f5f9,stroke:#64748b,stroke-width:2px,color:#334155;
+  R1["输入提示"]:::data --> R2["设定固定 num_steps"]:::data
+  R2 --> R3["循环核心段执行<br/>num_steps 次"]:::recurrent
+  R3 --> R4["读出段（Coda）"]:::coda
+  R4 --> R5["语言模型输出头（LM head）"]:::lmhead
+  R5 --> R6["输出"]:::data
 ```
 
 | 项目 | Ouro | Huginn | Retrofitted Recurrence |
