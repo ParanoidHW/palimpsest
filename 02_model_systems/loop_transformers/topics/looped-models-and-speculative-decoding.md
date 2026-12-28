@@ -7,6 +7,7 @@
 > - 跨域入口：[Speculative Decoding](../../speculative_decoding/README.md)
 > - 相关基础：[Reasoning with Latent Thoughts](../../llm_foundations/papers/reasoning-with-latent-thoughts.md)
 > - 同域索引：[Paper index](../evidence/paper-index.md)
+> - 跨域 Topic：[模型自投机：提案成本、接受长度与收益条件](../../speculative_decoding/topics/self-speculation.md)
 
 ## 这个 Topic 回答什么
 
